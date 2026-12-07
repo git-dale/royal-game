@@ -1,0 +1,4574 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="로얄 킹덤" />
+  <meta name="theme-color" content="#0b1535" />
+  <title>로얄 킹덤 - 매치3 퍼즐</title>
+  <style>
+    /* ============================================================
+       로얄 판타지 테마 디자인 토큰 및 모바일 사파리 최적화 스타일
+       ============================================================ */
+    :root {
+      --bg-deep: #08112b;
+      --bg-royal: #122458;
+      --bg-panel: rgba(14, 29, 74, 0.92);
+      --gold-light: #fff0a8;
+      --gold-mid: #f4c44e;
+      --gold-dark: #b97d18;
+      --gold-deep: #724707;
+      --blue-glow: #3b82f6;
+      --danger: #ff4d6d;
+      --success: #34d399;
+      --text-main: #fdf8e7;
+      --text-muted: #b8c7ea;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      overscroll-behavior: none;
+      touch-action: none;
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", sans-serif;
+      background:
+        radial-gradient(circle at 50% 0%, #244394 0%, #101e4a 48%, #070e26 100%);
+      color: var(--text-main);
+    }
+
+    /* 배경 은은한 별빛 / 왕국 문양 효과 */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background-image:
+        radial-gradient(2px 2px at 15% 22%, rgba(255, 240, 168, 0.35), transparent),
+        radial-gradient(2px 2px at 82% 16%, rgba(255, 240, 168, 0.3), transparent),
+        radial-gradient(1.5px 1.5px at 32% 78%, rgba(160, 200, 255, 0.25), transparent),
+        radial-gradient(2px 2px at 74% 84%, rgba(255, 240, 168, 0.3), transparent),
+        radial-gradient(circle at 50% 50%, rgba(244, 196, 78, 0.06), transparent 70%);
+      z-index: 0;
+    }
+
+    /* 메인 앱 컨테이너: 아이폰 세로 화면에 스크롤 없이 정확히 맞춤 */
+    #app {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 520px;
+      height: 100%;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: calc(var(--safe-top) + 8px) 10px calc(var(--safe-bottom) + 10px);
+      gap: 6px;
+    }
+
+    /* ============================================================
+       상단 HUD (스테이지 정보, 이동 횟수, 목표, 컨트롤)
+       ============================================================ */
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .stage-badge {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: linear-gradient(180deg, #1d367c 0%, #102050 100%);
+      border: 2px solid var(--gold-mid);
+      border-radius: 14px;
+      padding: 6px 10px;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 240, 168, 0.45);
+    }
+
+    .stage-crown-icon {
+      width: 24px;
+      height: 24px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      background: radial-gradient(circle, #ffe98a 0%, #d99116 100%);
+      border-radius: 8px;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.4);
+    }
+
+    .stage-title-wrap {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .stage-label {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--gold-light);
+      letter-spacing: 0.04em;
+      line-height: 1.1;
+    }
+
+    .stage-name {
+      font-size: 13px;
+      font-weight: 800;
+      color: #ffffff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      line-height: 1.25;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .icon-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      border: 2px solid var(--gold-mid);
+      background: linear-gradient(180deg, #244397 0%, #13255c 100%);
+      color: var(--gold-light);
+      font-size: 17px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+      transition: transform 0.12s ease, filter 0.12s ease;
+    }
+
+    .icon-btn:active {
+      transform: scale(0.92);
+      filter: brightness(1.15);
+    }
+
+    /* HUD 메인 패널 (이동 횟수 + 목표 목록) */
+    .hud-panel {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: linear-gradient(180deg, rgba(24, 46, 108, 0.95) 0%, rgba(12, 24, 62, 0.96) 100%);
+      border: 2px solid var(--gold-mid);
+      border-radius: 18px;
+      padding: 8px 12px;
+      box-shadow:
+        0 6px 16px rgba(0, 0, 0, 0.48),
+        inset 0 1px 0 rgba(255, 240, 168, 0.4),
+        inset 0 -2px 6px rgba(0, 0, 0, 0.45);
+      flex-shrink: 0;
+    }
+
+    .moves-box {
+      min-width: 72px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 4px 10px;
+      border-radius: 14px;
+      background: linear-gradient(180deg, #2c52b8 0%, #152b6e 100%);
+      border: 2px solid var(--gold-light);
+      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.35), 0 2px 6px rgba(0, 0, 0, 0.35);
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+
+    .moves-box.low-moves {
+      background: linear-gradient(180deg, #a61c3c 0%, #5e0d20 100%);
+      border-color: #ff99ac;
+      animation: pulseWarn 0.9s infinite ease-in-out;
+    }
+
+    @keyframes pulseWarn {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.06); }
+    }
+
+    .moves-label {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--gold-light);
+      letter-spacing: 0.03em;
+    }
+
+    .moves-value {
+      font-size: 26px;
+      font-weight: 900;
+      line-height: 1.05;
+      color: #ffffff;
+      text-shadow: 0 2px 4px rgba(0, 0, 0, 0.65);
+    }
+
+    .goals-container {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: space-evenly;
+      gap: 6px;
+      flex-wrap: nowrap;
+    }
+
+    .goal-item {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-width: 58px;
+      padding: 4px 8px;
+      border-radius: 12px;
+      background: rgba(7, 15, 42, 0.62);
+      border: 1.5px solid rgba(244, 196, 78, 0.45);
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+
+    .goal-item.completed {
+      border-color: var(--success);
+      background: rgba(16, 75, 58, 0.5);
+    }
+
+    .goal-item.bump {
+      transform: scale(1.14);
+    }
+
+    .goal-icon-canvas {
+      width: 30px;
+      height: 30px;
+      display: block;
+    }
+
+    .goal-count {
+      font-size: 13px;
+      font-weight: 900;
+      color: #ffffff;
+      margin-top: 1px;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+    }
+
+    .goal-count.done {
+      color: var(--success);
+    }
+
+    /* ============================================================
+       보드 컨테이너 및 캔버스 영역
+       ============================================================ */
+    .board-stage {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+    }
+
+    .board-frame {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      max-height: 100%;
+      max-width: 100%;
+      padding: 7px;
+      border-radius: 22px;
+      background: linear-gradient(145deg, #ffe999 0%, #d4941d 32%, #8b5608 68%, #f4c44e 100%);
+      box-shadow:
+        0 14px 30px rgba(0, 0, 0, 0.62),
+        0 0 24px rgba(59, 130, 246, 0.22),
+        inset 0 2px 2px rgba(255, 255, 255, 0.65);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .board-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border-radius: 16px;
+      overflow: hidden;
+      background: linear-gradient(180deg, #0d1a42 0%, #091331 100%);
+      box-shadow: inset 0 4px 12px rgba(0, 0, 0, 0.75);
+    }
+
+    #gameCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: pointer;
+    }
+
+    /* 부스터 타겟팅 배너 / 알림 토스트 */
+    .status-toast {
+      position: absolute;
+      top: 10px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-16px);
+      background: linear-gradient(180deg, rgba(28, 56, 130, 0.96) 0%, rgba(12, 24, 65, 0.98) 100%);
+      border: 2px solid var(--gold-mid);
+      color: var(--gold-light);
+      font-size: 13px;
+      font-weight: 800;
+      padding: 7px 16px;
+      border-radius: 999px;
+      white-space: nowrap;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease, transform 0.22s ease;
+      z-index: 15;
+    }
+
+    .status-toast.visible {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* 콤보 / 보너스 중앙 배너 */
+    .center-banner {
+      position: absolute;
+      top: 46%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(0.7);
+      background: linear-gradient(180deg, #ffea96 0%, #e69d18 55%, #b56c07 100%);
+      color: #2c1400;
+      border: 3px solid #fff7d1;
+      border-radius: 18px;
+      padding: 10px 22px;
+      font-size: 20px;
+      font-weight: 900;
+      letter-spacing: 0.02em;
+      text-align: center;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.65), 0 0 24px rgba(244, 196, 78, 0.65);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease, transform 0.25s cubic-bezier(0.22, 1.35, 0.36, 1);
+      z-index: 18;
+      white-space: nowrap;
+    }
+
+    .center-banner.visible {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1);
+    }
+
+    /* ============================================================
+       하단 부스터 바 (왕의 망치, 로얄 셔플, 십자 대포)
+       ============================================================ */
+    .booster-bar {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .booster-btn {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 9px 8px;
+      border-radius: 16px;
+      border: 2px solid var(--gold-mid);
+      background: linear-gradient(180deg, #213e8f 0%, #112154 100%);
+      color: var(--text-main);
+      cursor: pointer;
+      box-shadow: 0 5px 12px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 240, 168, 0.4);
+      transition: transform 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease;
+    }
+
+    .booster-btn:active:not(:disabled) {
+      transform: scale(0.95);
+    }
+
+    .booster-btn.active {
+      border-color: #fff6b8;
+      background: linear-gradient(180deg, #d88f13 0%, #8f5005 100%);
+      box-shadow: 0 0 18px rgba(255, 224, 102, 0.75), inset 0 1px 2px rgba(255, 255, 255, 0.7);
+      transform: translateY(-2px);
+    }
+
+    .booster-btn:disabled {
+      opacity: 0.45;
+      filter: grayscale(0.65);
+      cursor: not-allowed;
+    }
+
+    .booster-icon {
+      font-size: 21px;
+      line-height: 1;
+      filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.45));
+    }
+
+    .booster-meta {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      line-height: 1.15;
+    }
+
+    .booster-name {
+      font-size: 12px;
+      font-weight: 800;
+      color: #ffffff;
+    }
+
+    .booster-desc {
+      font-size: 9.5px;
+      color: var(--gold-light);
+      opacity: 0.9;
+    }
+
+    .booster-count {
+      position: absolute;
+      top: -7px;
+      right: -5px;
+      min-width: 22px;
+      height: 22px;
+      padding: 0 5px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, #ffea8a 0%, #d48912 100%);
+      border: 2px solid #ffffff;
+      color: #2b1400;
+      font-size: 11px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+    }
+
+    /* 하단 팁 / 왕국 복원도 미니 바 */
+    .footer-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 2px 4px 0;
+      font-size: 11px;
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+
+    .kingdom-mini {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex: 1;
+    }
+
+    .kingdom-bar-track {
+      flex: 1;
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(8, 17, 43, 0.85);
+      border: 1px solid rgba(244, 196, 78, 0.45);
+      overflow: hidden;
+    }
+
+    .kingdom-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #f59e0b 0%, #fde047 55%, #34d399 100%);
+      border-radius: 999px;
+      transition: width 0.5s ease;
+    }
+
+    .coin-pill {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      background: rgba(10, 20, 52, 0.8);
+      border: 1px solid rgba(244, 196, 78, 0.5);
+      padding: 2px 9px;
+      border-radius: 999px;
+      color: var(--gold-light);
+      font-weight: 800;
+      font-size: 11.5px;
+    }
+
+    /* ============================================================
+       모달 다이얼로그 (스테이지 선택, 승리/패배, 특수블록 가이드)
+       ============================================================ */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(4, 9, 25, 0.78);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease;
+    }
+
+    .modal-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 420px;
+      max-height: 88dvh;
+      overflow-y: auto;
+      background: linear-gradient(180deg, #1b3478 0%, #0e1c47 100%);
+      border: 3px solid var(--gold-mid);
+      border-radius: 24px;
+      padding: 20px 18px;
+      box-shadow: 0 20px 48px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(255, 240, 168, 0.5);
+      transform: scale(0.92);
+      transition: transform 0.22s cubic-bezier(0.22, 1.28, 0.36, 1);
+      text-align: center;
+    }
+
+    .modal-backdrop.open .modal-card {
+      transform: scale(1);
+    }
+
+    .modal-title {
+      margin: 0 0 6px;
+      font-size: 22px;
+      font-weight: 900;
+      color: var(--gold-light);
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.65);
+    }
+
+    .modal-subtitle {
+      margin: 0 0 14px;
+      font-size: 13px;
+      color: var(--text-muted);
+      line-height: 1.45;
+    }
+
+    .stars-row {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      margin: 8px 0 12px;
+      font-size: 38px;
+    }
+
+    .star {
+      filter: grayscale(1) opacity(0.3);
+      transform: scale(0.85);
+      transition: transform 0.35s cubic-bezier(0.22, 1.4, 0.36, 1), filter 0.35s ease;
+    }
+
+    .star.earned {
+      filter: drop-shadow(0 0 12px rgba(255, 215, 70, 0.85));
+      transform: scale(1.1);
+    }
+
+    .result-stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin: 12px 0;
+    }
+
+    .stat-box {
+      background: rgba(7, 15, 42, 0.65);
+      border: 1.5px solid rgba(244, 196, 78, 0.4);
+      border-radius: 14px;
+      padding: 10px;
+    }
+
+    .stat-label {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .stat-val {
+      font-size: 18px;
+      font-weight: 900;
+      color: var(--gold-light);
+      margin-top: 2px;
+    }
+
+    .kingdom-progress-card {
+      background: rgba(7, 15, 42, 0.68);
+      border: 1.5px solid rgba(244, 196, 78, 0.45);
+      border-radius: 16px;
+      padding: 12px;
+      margin: 12px 0 16px;
+      text-align: left;
+    }
+
+    .kp-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--gold-light);
+      margin-bottom: 6px;
+    }
+
+    .stage-list {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      margin: 12px 0 16px;
+      text-align: left;
+    }
+
+    .stage-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 11px 13px;
+      border-radius: 16px;
+      border: 2px solid rgba(244, 196, 78, 0.5);
+      background: linear-gradient(180deg, rgba(28, 53, 122, 0.9) 0%, rgba(15, 29, 74, 0.95) 100%);
+      cursor: pointer;
+      transition: transform 0.14s ease, border-color 0.14s ease;
+    }
+
+    .stage-card:active {
+      transform: scale(0.98);
+    }
+
+    .stage-card.current {
+      border-color: #fff3a6;
+      box-shadow: 0 0 14px rgba(244, 196, 78, 0.45);
+    }
+
+    .stage-card.boss {
+      border-color: #f43f5e;
+      background: linear-gradient(180deg, rgba(84, 21, 56, 0.9) 0%, rgba(34, 11, 36, 0.95) 100%);
+    }
+
+    .sc-left {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .sc-title {
+      font-size: 14px;
+      font-weight: 800;
+      color: #ffffff;
+    }
+
+    .sc-desc {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .sc-right {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 3px;
+      flex-shrink: 0;
+    }
+
+    .sc-stars {
+      font-size: 13px;
+      letter-spacing: 1px;
+    }
+
+    .sc-badge {
+      font-size: 10px;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(244, 196, 78, 0.2);
+      color: var(--gold-light);
+    }
+
+    .sc-badge.boss-tag {
+      background: rgba(244, 63, 94, 0.35);
+      color: #fecdd3;
+    }
+
+    .modal-btn-row {
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+      margin-top: 8px;
+    }
+
+    .royal-btn {
+      flex: 1;
+      padding: 12px 14px;
+      border-radius: 15px;
+      border: 2px solid var(--gold-light);
+      background: linear-gradient(180deg, #ffdf6d 0%, #d98e14 100%);
+      color: #2c1500;
+      font-size: 14px;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 5px 14px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.7);
+      transition: transform 0.12s ease;
+    }
+
+    .royal-btn:active {
+      transform: scale(0.96);
+    }
+
+    .royal-btn.secondary {
+      background: linear-gradient(180deg, #2748a3 0%, #152862 100%);
+      border-color: var(--gold-mid);
+      color: var(--text-main);
+    }
+
+    .guide-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+      text-align: left;
+      margin: 10px 0 14px;
+      font-size: 12px;
+      line-height: 1.45;
+    }
+
+    .guide-row {
+      background: rgba(8, 17, 45, 0.72);
+      border: 1px solid rgba(244, 196, 78, 0.35);
+      border-radius: 12px;
+      padding: 9px 11px;
+    }
+
+    .guide-row b {
+      color: var(--gold-light);
+    }
+
+    /* 초소형 화면 대응 (iPhone SE 등) */
+    @media (max-height: 690px) {
+      #app { gap: 4px; padding-top: calc(var(--safe-top) + 4px); padding-bottom: calc(var(--safe-bottom) + 6px); }
+      .hud-panel { padding: 6px 10px; }
+      .moves-value { font-size: 22px; }
+      .booster-btn { padding: 7px 6px; }
+      .booster-desc { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <!-- 상단 바: 스테이지 타이틀 + 사운드/도움말/스테이지/재시작 버튼 -->
+    <header class="top-bar">
+      <div class="stage-badge" id="stageHeaderBtn" role="button" aria-label="스테이지 선택">
+        <div class="stage-crown-icon">👑</div>
+        <div class="stage-title-wrap">
+          <span class="stage-label" id="stageNumLabel">STAGE 1</span>
+          <span class="stage-name" id="stageNameLabel">왕국의 성문</span>
+        </div>
+      </div>
+      <div class="top-actions">
+        <button class="icon-btn" id="guideBtn" title="특수 블록 가이드" aria-label="특수 블록 가이드">❔</button>
+        <button class="icon-btn" id="stagesBtn" title="스테이지 선택" aria-label="스테이지 선택">🏰</button>
+        <button class="icon-btn" id="restartBtn" title="다시 시작" aria-label="다시 시작">↻</button>
+        <button class="icon-btn" id="soundBtn" title="사운드 켜기/끄기" aria-label="사운드">🔊</button>
+      </div>
+    </header>
+
+    <!-- HUD: 남은 이동 횟수 + 스테이지 목표 -->
+    <section class="hud-panel">
+      <div class="moves-box" id="movesBox">
+        <span class="moves-label">남은 이동</span>
+        <span class="moves-value" id="movesValue">22</span>
+      </div>
+      <div class="goals-container" id="goalsContainer"></div>
+    </section>
+
+    <!-- 중앙 8x8 게임 보드 -->
+    <main class="board-stage">
+      <div class="board-frame" id="boardFrame">
+        <div class="board-inner">
+          <canvas id="gameCanvas"></canvas>
+          <div class="status-toast" id="statusToast"></div>
+          <div class="center-banner" id="centerBanner"></div>
+        </div>
+      </div>
+    </main>
+
+    <!-- 하단 부스터 바 (이동 횟수 소모 없음) -->
+    <section class="booster-bar">
+      <button class="booster-btn" id="boosterHammer">
+        <span class="booster-icon">🔨</span>
+        <span class="booster-meta">
+          <span class="booster-name">왕의 망치</span>
+          <span class="booster-desc">1칸 즉시 타격</span>
+        </span>
+        <span class="booster-count" id="countHammer">2</span>
+      </button>
+      <button class="booster-btn" id="boosterShuffle">
+        <span class="booster-icon">🌀</span>
+        <span class="booster-meta">
+          <span class="booster-name">로얄 셔플</span>
+          <span class="booster-desc">보드 재배치</span>
+        </span>
+        <span class="booster-count" id="countShuffle">2</span>
+      </button>
+      <button class="booster-btn" id="boosterCannon">
+        <span class="booster-icon">💣</span>
+        <span class="booster-meta">
+          <span class="booster-name">십자 대포</span>
+          <span class="booster-desc">가로+세로 타격</span>
+        </span>
+        <span class="booster-count" id="countCannon">1</span>
+      </button>
+    </section>
+
+    <!-- 하단 왕국 복원도 및 코인 현황 -->
+    <footer class="footer-strip">
+      <div class="kingdom-mini">
+        <span>🏰 왕국 복원도 <strong id="footerRestorePct">0%</strong></span>
+        <div class="kingdom-bar-track">
+          <div class="kingdom-bar-fill" id="footerRestoreBar"></div>
+        </div>
+      </div>
+      <div class="coin-pill">🪙 <span id="totalCoinsDisplay">0</span></div>
+    </footer>
+  </div>
+
+  <!-- 스테이지 선택 모달 -->
+  <div class="modal-backdrop" id="stageModal">
+    <div class="modal-card">
+      <h2 class="modal-title">👑 로얄 킹덤 원정</h2>
+      <p class="modal-subtitle">어둠의 세력을 물리치고 왕국을 복원하세요!</p>
+      <div class="kingdom-progress-card">
+        <div class="kp-header">
+          <span>🏰 왕국 복원 진행률</span>
+          <span id="modalRestorePct">0%</span>
+        </div>
+        <div class="kingdom-bar-track" style="height:10px;">
+          <div class="kingdom-bar-fill" id="modalRestoreBar"></div>
+        </div>
+      </div>
+      <div class="stage-list" id="stageList"></div>
+      <div class="modal-btn-row">
+        <button class="royal-btn secondary" id="closeStageModalBtn">닫기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 결과 모달 (승리 / 패배) -->
+  <div class="modal-backdrop" id="resultModal">
+    <div class="modal-card">
+      <h2 class="modal-title" id="resultTitle">스테이지 클리어!</h2>
+      <p class="modal-subtitle" id="resultSubtitle">왕국의 영광을 되찾았습니다.</p>
+      <div class="stars-row" id="resultStars">
+        <span class="star" id="resStar1">⭐</span>
+        <span class="star" id="resStar2">⭐</span>
+        <span class="star" id="resStar3">⭐</span>
+      </div>
+      <div class="result-stats">
+        <div class="stat-box">
+          <div class="stat-label">획득 점수</div>
+          <div class="stat-val" id="resScore">0</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">보상 코인</div>
+          <div class="stat-val" id="resCoins">+0 🪙</div>
+        </div>
+      </div>
+      <div class="kingdom-progress-card">
+        <div class="kp-header">
+          <span>🏰 왕국 복원도</span>
+          <span id="resRestorePct">0%</span>
+        </div>
+        <div class="kingdom-bar-track" style="height:10px;">
+          <div class="kingdom-bar-fill" id="resRestoreBar"></div>
+        </div>
+      </div>
+      <div class="modal-btn-row" id="resultBtnRow"></div>
+    </div>
+  </div>
+
+  <!-- 특수 블록 및 조합 가이드 모달 -->
+  <div class="modal-backdrop" id="guideModal">
+    <div class="modal-card">
+      <h2 class="modal-title">✨ 특수 블록 & 콤보 가이드</h2>
+      <div class="guide-grid">
+        <div class="guide-row"><b>🚀 로켓 (가로/세로 4매치)</b><br/>화살표 방향의 한 줄 전체를 즉시 파괴합니다.</div>
+        <div class="guide-row"><b>🚁 프로펠러 (2×2 사각형 매치)</b><br/>주변 십자 4칸을 제거한 뒤, 목표물(상자·얼음·보스)로 자동 날아가 타격합니다!</div>
+        <div class="guide-row"><b>🧨 TNT 폭탄 (L자 / T자 5매치)</b><br/>주변 5×5 범위의 넓은 영역을 강력하게 폭파합니다.</div>
+        <div class="guide-row"><b>🔮 라이트 볼 (직선 5매치)</b><br/>스와이프한 색상의 보석을 보드 전체에서 번개로 전부 제거합니다.</div>
+        <div class="guide-row"><b>⚡ 특수 블록 조합 (서로 스와이프!)</b><br/>
+          • 로켓+로켓: 십자 전체 타격<br/>
+          • 로켓+TNT: 초대형 3줄 가로+세로 폭파<br/>
+          • TNT+TNT: 7×7 초대형 대폭발<br/>
+          • 프로펠러+로켓/TNT: 목표물로 날아가 착탄 폭파<br/>
+          • 라이트 볼+특수블록: 최다 색상 전체 변환 후 연쇄 폭파<br/>
+          • 라이트 볼+라이트 볼: 보드 전체 클리어 & 모든 장애물 타격<br/>
+          • 팁: 특수 블록은 단독 탭으로도 바로 발동됩니다!
+        </div>
+      </div>
+      <div class="modal-btn-row">
+        <button class="royal-btn" id="closeGuideBtn">확인</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+  (() => {
+    "use strict";
+
+    /* ============================================================
+       1. 상수 및 스테이지 데이터 정의 (로얄 킹덤 5단계 구성)
+       ============================================================ */
+    const GRID_SIZE = 8;
+    const GEM_COUNT = 5;
+    const GEM_TYPES = ["crown", "shield", "leaf", "coin", "potion"];
+    const GEM_NAMES = {
+      crown: "루비 왕관",
+      shield: "사파이어 방패",
+      leaf: "에메랄드 잎사귀",
+      coin: "골드 코인",
+      potion: "자수정 포션"
+    };
+    const GEM_COLORS = {
+      crown: "#ff385c",
+      shield: "#2d7dff",
+      leaf: "#22c55e",
+      coin: "#facc15",
+      potion: "#a855f7"
+    };
+
+    const SAVE_KEY = "royal_kingdom_html5_save_v1";
+
+    /**
+     * 5개 스테이지 구성
+     * - crates: [[r, c, hp], ...]
+     * - stones: [[r, c, hp], ...]
+     * - ice: [[r, c, layers], ...]
+     * - boss: { name, r, c, w, h, hp, style } (다크 킹덤 보스)
+     */
+    const STAGES = [
+      {
+        id: 1,
+        name: "왕국의 성문",
+        subtitle: "나무 상자를 부수고 루비 왕관을 모으세요!",
+        moves: 22,
+        isBoss: false,
+        boosters: { hammer: 2, shuffle: 2, cannon: 1 },
+        goals: [
+          { type: "crate", count: 12 },
+          { type: "crown", count: 18 }
+        ],
+        crates: [
+          [2, 2, 1], [2, 3, 2], [2, 4, 2], [2, 5, 1],
+          [3, 2, 1], [3, 5, 1],
+          [4, 2, 1], [4, 5, 1],
+          [5, 2, 1], [5, 3, 2], [5, 4, 2], [5, 5, 1]
+        ],
+        stones: [],
+        ice: [],
+        boss: null
+      },
+      {
+        id: 2,
+        name: "수정 얼음 정원",
+        subtitle: "얼어붙은 정원의 얼음과 상자를 모두 정화하세요!",
+        moves: 24,
+        isBoss: false,
+        boosters: { hammer: 2, shuffle: 2, cannon: 1 },
+        goals: [
+          { type: "ice", count: 20 },
+          { type: "crate", count: 8 }
+        ],
+        crates: [
+          [1, 1, 2], [1, 6, 2],
+          [2, 1, 1], [2, 6, 1],
+          [5, 1, 1], [5, 6, 1],
+          [6, 1, 2], [6, 6, 2]
+        ],
+        stones: [],
+        ice: [
+          [2, 3, 1], [2, 4, 1],
+          [3, 2, 1], [3, 3, 2], [3, 4, 2], [3, 5, 1],
+          [4, 2, 1], [4, 3, 2], [4, 4, 2], [4, 5, 1],
+          [5, 3, 1], [5, 4, 1],
+          [1, 3, 1], [1, 4, 1],
+          [6, 3, 1], [6, 4, 1],
+          [3, 1, 1], [3, 6, 1],
+          [4, 1, 1], [4, 6, 1]
+        ],
+        boss: null
+      },
+      {
+        id: 3,
+        name: "다크 킹덤: 어둠의 탑",
+        subtitle: "보스전! 인접 매치와 특수 블록으로 어둠의 탑을 무너뜨리세요!",
+        moves: 26,
+        isBoss: true,
+        boosters: { hammer: 2, shuffle: 2, cannon: 2 },
+        goals: [
+          { type: "boss", count: 16 },
+          { type: "crate", count: 6 }
+        ],
+        crates: [
+          [1, 2, 1], [1, 5, 1],
+          [2, 2, 2], [2, 3, 1], [2, 4, 1], [2, 5, 2]
+        ],
+        stones: [],
+        ice: [],
+        boss: {
+          name: "어둠의 탑",
+          r: 0,
+          c: 3,
+          w: 2,
+          h: 2,
+          hp: 16,
+          maxHp: 16,
+          style: "tower"
+        }
+      },
+      {
+        id: 4,
+        name: "황금 보물창고",
+        subtitle: "단단한 석재 상자를 깨고 얼음과 골드 코인을 확보하세요!",
+        moves: 26,
+        isBoss: false,
+        boosters: { hammer: 3, shuffle: 2, cannon: 2 },
+        goals: [
+          { type: "stone", count: 8 },
+          { type: "ice", count: 16 },
+          { type: "coin", count: 24 }
+        ],
+        crates: [],
+        stones: [
+          [2, 2, 2], [2, 5, 2],
+          [3, 3, 2], [3, 4, 2],
+          [4, 3, 2], [4, 4, 2],
+          [5, 2, 2], [5, 5, 2]
+        ],
+        ice: [
+          [1, 2, 1], [1, 3, 1], [1, 4, 1], [1, 5, 1],
+          [2, 3, 2], [2, 4, 2],
+          [3, 2, 1], [3, 5, 1],
+          [4, 2, 1], [4, 5, 1],
+          [5, 3, 2], [5, 4, 2],
+          [6, 2, 1], [6, 3, 1], [6, 4, 1], [6, 5, 1]
+        ],
+        boss: null
+      },
+      {
+        id: 5,
+        name: "다크 킹덤: 어둠의 성채",
+        subtitle: "최종 보스전! 어둠의 성채를 파괴하고 왕국을 완전히 복원하세요!",
+        moves: 30,
+        isBoss: true,
+        boosters: { hammer: 3, shuffle: 2, cannon: 2 },
+        goals: [
+          { type: "boss", count: 24 },
+          { type: "crate", count: 8 },
+          { type: "ice", count: 12 }
+        ],
+        crates: [
+          [0, 2, 2], [0, 5, 2],
+          [1, 2, 2], [1, 5, 2],
+          [2, 2, 1], [2, 3, 2], [2, 4, 2], [2, 5, 1]
+        ],
+        stones: [],
+        ice: [
+          [3, 2, 1], [3, 3, 2], [3, 4, 2], [3, 5, 1],
+          [4, 2, 1], [4, 3, 2], [4, 4, 2], [4, 5, 1],
+          [5, 2, 1], [5, 3, 1], [5, 4, 1], [5, 5, 1]
+        ],
+        boss: {
+          name: "어둠의 성채",
+          r: 0,
+          c: 3,
+          w: 2,
+          h: 2,
+          hp: 24,
+          maxHp: 24,
+          style: "citadel"
+        }
+      }
+    ];
+
+    /* ============================================================
+       2. Web Audio API 합성 사운드 엔진 (외부 파일 0개, 오프라인 완결)
+       ============================================================ */
+    class SoundEngine {
+      constructor() {
+        this.ctx = null;
+        this.enabled = true;
+      }
+
+      unlock() {
+        if (!this.enabled) return;
+        try {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
+          if (!this.ctx) {
+            this.ctx = new AudioCtx();
+          }
+          if (this.ctx.state === "suspended") {
+            this.ctx.resume();
+          }
+        } catch (e) {
+          // 오디오 초기화 실패 시 무음으로 안전하게 진행
+        }
+      }
+
+      toggle() {
+        this.enabled = !this.enabled;
+        if (this.enabled) {
+          this.unlock();
+          this.playTone(660, 0.08, "sine", 0.12);
+        }
+        return this.enabled;
+      }
+
+      playTone(freq, duration = 0.12, type = "sine", vol = 0.14, freqEnd = null, delay = 0) {
+        if (!this.enabled || !this.ctx) return;
+        try {
+          const now = this.ctx.currentTime + delay;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          if (freqEnd !== null) {
+            osc.frequency.exponentialRampToValueAtTime(Math.max(20, freqEnd), now + duration);
+          }
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.linearRampToValueAtTime(vol, now + 0.012);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + duration + 0.02);
+        } catch (e) {}
+      }
+
+      playNoise(duration = 0.2, vol = 0.18, filterFreq = 800, delay = 0) {
+        if (!this.enabled || !this.ctx) return;
+        try {
+          const now = this.ctx.currentTime + delay;
+          const bufferSize = Math.floor(this.ctx.sampleRate * duration);
+          const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+          const data = buffer.getChannelData(0);
+          for (let i = 0; i < bufferSize; i++) {
+            data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.4));
+          }
+          const src = this.ctx.createBufferSource();
+          src.buffer = buffer;
+
+          const filter = this.ctx.createBiquadFilter();
+          filter.type = "lowpass";
+          filter.frequency.setValueAtTime(filterFreq, now);
+          filter.frequency.exponentialRampToValueAtTime(120, now + duration);
+
+          const gain = this.ctx.createGain();
+          gain.gain.setValueAtTime(vol, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+          src.connect(filter);
+          filter.connect(gain);
+          gain.connect(this.ctx.destination);
+          src.start(now);
+        } catch (e) {}
+      }
+
+      swap() {
+        this.playTone(340, 0.07, "triangle", 0.1, 520);
+      }
+
+      invalid() {
+        this.playTone(210, 0.08, "sawtooth", 0.08, 160, 0);
+        this.playTone(170, 0.1, "sawtooth", 0.08, 130, 0.07);
+      }
+
+      pop(combo = 1) {
+        // 콤보에 따라 상승하는 화음 (펜타토닉 스케일)
+        const scale = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5, 1174.66, 1318.5];
+        const base = scale[Math.min(combo - 1, scale.length - 1)];
+        this.playTone(base, 0.14, "sine", 0.14, base * 1.12);
+        this.playTone(base * 1.5, 0.1, "triangle", 0.06, base * 1.6, 0.02);
+      }
+
+      specialCreate() {
+        this.playTone(523.25, 0.12, "triangle", 0.13, null, 0);
+        this.playTone(659.25, 0.12, "triangle", 0.13, null, 0.05);
+        this.playTone(783.99, 0.15, "triangle", 0.14, null, 0.1);
+        this.playTone(1046.5, 0.22, "sine", 0.16, null, 0.15);
+      }
+
+      rocket() {
+        this.playNoise(0.28, 0.2, 2200);
+        this.playTone(320, 0.25, "sawtooth", 0.1, 1400);
+      }
+
+      tnt() {
+        this.playNoise(0.42, 0.28, 650);
+        this.playTone(130, 0.36, "sine", 0.28, 32);
+        this.playTone(85, 0.32, "triangle", 0.2, 28, 0.03);
+      }
+
+      propeller() {
+        for (let i = 0; i < 5; i++) {
+          this.playTone(360 + i * 70, 0.055, "triangle", 0.09, 440 + i * 80, i * 0.055);
+        }
+      }
+
+      lightball() {
+        this.playNoise(0.35, 0.14, 3400);
+        const notes = [660, 880, 1100, 1320, 1760];
+        notes.forEach((n, idx) => {
+          this.playTone(n, 0.14, "sine", 0.11, n * 1.2, idx * 0.045);
+        });
+      }
+
+      obstacleHit(kind) {
+        if (kind === "ice") {
+          this.playTone(1480, 0.09, "sine", 0.12, 920);
+          this.playNoise(0.08, 0.08, 4000);
+        } else if (kind === "stone") {
+          this.playTone(190, 0.12, "square", 0.1, 95);
+          this.playNoise(0.12, 0.14, 900);
+        } else if (kind === "boss") {
+          this.playTone(165, 0.24, "sawtooth", 0.18, 68);
+          this.playNoise(0.22, 0.2, 800);
+        } else {
+          // crate (wood)
+          this.playTone(250, 0.1, "triangle", 0.14, 110);
+          this.playNoise(0.09, 0.12, 1200);
+        }
+      }
+
+      hammer() {
+        this.playTone(150, 0.18, "triangle", 0.24, 55);
+        this.playNoise(0.16, 0.22, 1400);
+      }
+
+      shuffle() {
+        const notes = [440, 554, 659, 880, 659];
+        notes.forEach((n, i) => this.playTone(n, 0.08, "sine", 0.1, null, i * 0.045));
+      }
+
+      win() {
+        const fanfare = [
+          [523.25, 0, 0.14],
+          [659.25, 0.11, 0.14],
+          [783.99, 0.22, 0.14],
+          [1046.5, 0.34, 0.42],
+          [783.99, 0.34, 0.35],
+          [1318.5, 0.5, 0.5]
+        ];
+        fanfare.forEach(([f, d, dur]) => this.playTone(f, dur, "triangle", 0.15, null, d));
+      }
+
+      lose() {
+        const notes = [392, 349.23, 311.13, 261.63];
+        notes.forEach((f, i) => this.playTone(f, 0.24, "sine", 0.13, f * 0.96, i * 0.16));
+      }
+    }
+
+    const sound = new SoundEngine();
+
+    /* ============================================================
+       3. 저장 데이터 관리 (localStorage: 별점, 클리어, 코인)
+       ============================================================ */
+    function loadSaveData() {
+      const fallback = {
+        coins: 150,
+        stars: {},       // { stageId: 1..3 }
+        cleared: {}      // { stageId: true }
+      };
+      try {
+        const raw = localStorage.getItem(SAVE_KEY);
+        if (!raw) return fallback;
+        const parsed = JSON.parse(raw);
+        return {
+          coins: typeof parsed.coins === "number" ? parsed.coins : 150,
+          stars: parsed.stars || {},
+          cleared: parsed.cleared || {}
+        };
+      } catch (e) {
+        return fallback;
+      }
+    }
+
+    function persistSaveData(data) {
+      try {
+        localStorage.setItem(SAVE_KEY, JSON.stringify(data));
+      } catch (e) {}
+    }
+
+    function getRestorationPercent(save) {
+      let clearedCount = 0;
+      for (const s of STAGES) {
+        if (save.cleared[s.id]) clearedCount++;
+      }
+      return Math.round((clearedCount / STAGES.length) * 100);
+    }
+
+    /* ============================================================
+       4. 고급 벡터/캔버스 그래픽 드로잉 헬퍼 (보석, 특수블록, 장애물, 보스)
+       ============================================================ */
+    function roundRectPath(ctx, x, y, w, h, r) {
+      const radius = Math.min(r, w / 2, h / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + radius, y);
+      ctx.arcTo(x + w, y, x + w, y + h, radius);
+      ctx.arcTo(x + w, y + h, x, y + h, radius);
+      ctx.arcTo(x, y + h, x, y, radius);
+      ctx.arcTo(x, y, x + w, y, radius);
+      ctx.closePath();
+    }
+
+    /** 5가지 로얄 보석 (3D 광택 스타일) 그리기 */
+    function drawGemSymbol(ctx, gemType, cx, cy, size, timeSec = 0) {
+      ctx.save();
+      ctx.translate(cx, cy);
+      const r = size * 0.42;
+
+      if (gemType === "crown") {
+        // 루비 왕관 (Ruby Crown)
+        // 뒤 광채 + 루비 보석 베이스
+        const grad = ctx.createRadialGradient(-r * 0.25, -r * 0.3, r * 0.1, 0, 0, r * 1.15);
+        grad.addColorStop(0, "#ff9bb3");
+        grad.addColorStop(0.35, "#ef1d4c");
+        grad.addColorStop(0.85, "#9c0829");
+        grad.addColorStop(1, "#590215");
+
+        // 왕관 본체 패스
+        ctx.beginPath();
+        ctx.moveTo(-r * 0.82, r * 0.56);
+        ctx.lineTo(-r * 0.95, -r * 0.34);
+        ctx.lineTo(-r * 0.42, r * 0.02);
+        ctx.lineTo(0, -r * 0.72);
+        ctx.lineTo(r * 0.42, r * 0.02);
+        ctx.lineTo(r * 0.95, -r * 0.34);
+        ctx.lineTo(r * 0.82, r * 0.56);
+        ctx.closePath();
+
+        ctx.shadowColor = "rgba(0,0,0,0.45)";
+        ctx.shadowBlur = size * 0.1;
+        ctx.shadowOffsetY = size * 0.05;
+        ctx.fillStyle = grad;
+        ctx.fill();
+
+        ctx.shadowBlur = 0;
+        ctx.shadowOffsetY = 0;
+        ctx.lineWidth = Math.max(1.5, size * 0.055);
+        ctx.strokeStyle = "#ffd966";
+        ctx.stroke();
+
+        // 하단 황금 밴드
+        roundRectPath(ctx, -r * 0.82, r * 0.36, r * 1.64, r * 0.34, r * 0.15);
+        const goldGrad = ctx.createLinearGradient(0, r * 0.36, 0, r * 0.7);
+        goldGrad.addColorStop(0, "#fff2a6");
+        goldGrad.addColorStop(0.5, "#f5b82e");
+        goldGrad.addColorStop(1, "#a66308");
+        ctx.fillStyle = goldGrad;
+        ctx.fill();
+
+        // 꼭지점 진주/황금 구슬 3개
+        const tips = [[-r * 0.94, -r * 0.36], [0, -r * 0.75], [r * 0.94, -r * 0.36]];
+        ctx.fillStyle = "#fff1a8";
+        for (const [tx, ty] of tips) {
+          ctx.beginPath();
+          ctx.arc(tx, ty, r * 0.16, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // 중앙 루비 하이라이트
+        ctx.fillStyle = "rgba(255, 255, 255, 0.5)";
+        ctx.beginPath();
+        ctx.ellipse(-r * 0.18, -r * 0.12, r * 0.18, r * 0.09, -0.5, 0, Math.PI * 2);
+        ctx.fill();
+
+      } else if (gemType === "shield") {
+        // 사파이어 방패 (Sapphire Shield)
+        ctx.beginPath();
+        ctx.moveTo(0, -r * 0.92);
+        ctx.quadraticCurveTo(r * 0.78, -r * 0.86, r * 0.88, -r * 0.56);
+        ctx.quadraticCurveTo(r * 0.88, r * 0.38, 0, r * 0.96);
+        ctx.quadraticCurveTo(-r * 0.88, r * 0.38, -r * 0.88, -r * 0.56);
+        ctx.quadraticCurveTo(-r * 0.78, -r * 0.86, 0, -r * 0.92);
+        ctx.closePath();
+
+        const grad = ctx.createLinearGradient(-r, -r, r, r);
+        grad.addColorStop(0, "#93c5fd");
+        grad.addColorStop(0.35, "#2563eb");
+        grad.addColorStop(0.8, "#1d4ed8");
+        grad.addColorStop(1, "#0f1e5a");
+
+        ctx.shadowColor = "rgba(0,0,0,0.45)";
+        ctx.shadowBlur = size * 0.1;
+        ctx.shadowOffsetY = size * 0.05;
+        ctx.fillStyle = grad;
+        ctx.fill();
+
+        ctx.shadowBlur = 0;
+        ctx.shadowOffsetY = 0;
+        ctx.lineWidth = Math.max(1.8, size * 0.065);
+        ctx.strokeStyle = "#dbeafe";
+        ctx.stroke();
+
+        // 중앙 능선 하이라이트 (우측 반 어둡게 3D 입체감)
+        ctx.beginPath();
+        ctx.moveTo(0, -r * 0.84);
+        ctx.quadraticCurveTo(r * 0.72, -r * 0.78, r * 0.8, -r * 0.52);
+        ctx.quadraticCurveTo(r * 0.8, r * 0.34, 0, r * 0.88);
+        ctx.closePath();
+        ctx.fillStyle = "rgba(7, 17, 64, 0.26)";
+        ctx.fill();
+
+        // 중앙 다이아몬드 문장
+        ctx.beginPath();
+        ctx.moveTo(0, -r * 0.42);
+        ctx.lineTo(r * 0.3, 0);
+        ctx.lineTo(0, r * 0.46);
+        ctx.lineTo(-r * 0.3, 0);
+        ctx.closePath();
+        ctx.fillStyle = "#bae6fd";
+        ctx.fill();
+
+        // 광택
+        ctx.fillStyle = "rgba(255,255,255,0.48)";
+        ctx.beginPath();
+        ctx.ellipse(-r * 0.34, -r * 0.44, r * 0.2, r * 0.1, -0.5, 0, Math.PI * 2);
+        ctx.fill();
+
+      } else if (gemType === "leaf") {
+        // 에메랄드 잎사귀 (Emerald Leaf)
+        ctx.beginPath();
+        ctx.moveTo(-r * 0.78, r * 0.72);
+        ctx.bezierCurveTo(-r * 0.96, -r * 0.4, -r * 0.1, -r * 0.96, r * 0.84, -r * 0.82);
+        ctx.bezierCurveTo(r * 0.92, r * 0.14, r * 0.25, r * 0.96, -r * 0.78, r * 0.72);
+        ctx.closePath();
+
+        const grad = ctx.createLinearGradient(-r, -r, r, r);
+        grad.addColorStop(0, "#bbf7d0");
+        grad.addColorStop(0.32, "#22c55e");
+        grad.addColorStop(0.75, "#15803d");
+        grad.addColorStop(1, "#064e3b");
+
+        ctx.shadowColor = "rgba(0,0,0,0.42)";
+        ctx.shadowBlur = size * 0.1;
+        ctx.shadowOffsetY = size * 0.05;
+        ctx.fillStyle = grad;
+        ctx.fill();
+
+        ctx.shadowBlur = 0;
+        ctx.shadowOffsetY = 0;
+        ctx.lineWidth = Math.max(1.5, size * 0.05);
+        ctx.strokeStyle = "#86efac";
+        ctx.stroke();
+
+        // 잎맥
+        ctx.beginPath();
+        ctx.moveTo(-r * 0.86, r * 0.84);
+        ctx.quadraticCurveTo(0, 0, r * 0.52, -r * 0.52);
+        ctx.strokeStyle = "rgba(220, 252, 231, 0.8)";
+        ctx.lineWidth = Math.max(1.5, size * 0.055);
+        ctx.lineCap = "round";
+        ctx.stroke();
+
+        // 이슬 광택
+        ctx.fillStyle = "rgba(255, 255, 255, 0.58)";
+        ctx.beginPath();
+        ctx.ellipse(-r * 0.26, -r * 0.24, r * 0.22, r * 0.11, -0.7, 0, Math.PI * 2);
+        ctx.fill();
+
+      } else if (gemType === "coin") {
+        // 골드 코인 (Gold Coin)
+        const grad = ctx.createRadialGradient(-r * 0.28, -r * 0.3, r * 0.08, 0, 0, r * 0.95);
+        grad.addColorStop(0, "#fffbeb");
+        grad.addColorStop(0.3, "#fde047");
+        grad.addColorStop(0.72, "#eab308");
+        grad.addColorStop(1, "#9a5d07");
+
+        ctx.shadowColor = "rgba(0,0,0,0.45)";
+        ctx.shadowBlur = size * 0.1;
+        ctx.shadowOffsetY = size * 0.05;
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 0.88, 0, Math.PI * 2);
+        ctx.fillStyle = grad;
+        ctx.fill();
+
+        ctx.shadowBlur = 0;
+        ctx.shadowOffsetY = 0;
+        ctx.lineWidth = Math.max(1.8, size * 0.06);
+        ctx.strokeStyle = "#fef08a";
+        ctx.stroke();
+
+        // 안쪽 엠보싱 링
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 0.64, 0, Math.PI * 2);
+        ctx.strokeStyle = "rgba(133, 77, 14, 0.55)";
+        ctx.lineWidth = Math.max(1.2, size * 0.04);
+        ctx.stroke();
+
+        // 중앙 별 문양
+        ctx.fillStyle = "#fff9c4";
+        ctx.beginPath();
+        for (let i = 0; i < 8; i++) {
+          const ang = (i * Math.PI) / 4 - Math.PI / 2;
+          const rad = i % 2 === 0 ? r * 0.44 : r * 0.2;
+          const px = Math.cos(ang) * rad;
+          const py = Math.sin(ang) * rad;
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.fill();
+
+        // 광택 반사
+        ctx.fillStyle = "rgba(255,255,255,0.52)";
+        ctx.beginPath();
+        ctx.ellipse(-r * 0.34, -r * 0.38, r * 0.22, r * 0.1, -0.65, 0, Math.PI * 2);
+        ctx.fill();
+
+      } else if (gemType === "potion") {
+        // 자수정 포션 (Amethyst Potion)
+        // 병 목 & 마개
+        roundRectPath(ctx, -r * 0.26, -r * 0.94, r * 0.52, r * 0.26, r * 0.08);
+        ctx.fillStyle = "#f5c242";
+        ctx.fill();
+
+        roundRectPath(ctx, -r * 0.2, -r * 0.72, r * 0.4, r * 0.3, r * 0.06);
+        ctx.fillStyle = "#e9d5ff";
+        ctx.fill();
+
+        // 플라스크 몸체
+        const grad = ctx.createRadialGradient(-r * 0.25, -r * 0.05, r * 0.08, 0, r * 0.18, r * 0.85);
+        grad.addColorStop(0, "#f5d0fe");
+        grad.addColorStop(0.32, "#c026d3");
+        grad.addColorStop(0.76, "#7e22ce");
+        grad.addColorStop(1, "#3b0764");
+
+        ctx.shadowColor = "rgba(0,0,0,0.45)";
+        ctx.shadowBlur = size * 0.1;
+        ctx.shadowOffsetY = size * 0.05;
+        ctx.beginPath();
+        ctx.arc(0, r * 0.18, r * 0.74, 0, Math.PI * 2);
+        ctx.fillStyle = grad;
+        ctx.fill();
+
+        ctx.shadowBlur = 0;
+        ctx.shadowOffsetY = 0;
+        ctx.lineWidth = Math.max(1.6, size * 0.055);
+        ctx.strokeStyle = "#e9d5ff";
+        ctx.stroke();
+
+        // 유리 반사 하이라이트 + 기포
+        ctx.fillStyle = "rgba(255, 255, 255, 0.58)";
+        ctx.beginPath();
+        ctx.ellipse(-r * 0.28, -r * 0.06, r * 0.22, r * 0.12, -0.7, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = "rgba(245, 208, 254, 0.75)";
+        ctx.beginPath();
+        ctx.arc(r * 0.22, r * 0.34, r * 0.11, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    /** 4종 특수 블록 그리기 (로켓, 프로펠러, TNT, 라이트 볼) */
+    function drawSpecialTile(ctx, special, cx, cy, size, timeSec) {
+      ctx.save();
+      ctx.translate(cx, cy);
+      const r = size * 0.44;
+      const pulse = 1 + Math.sin(timeSec * 5.2) * 0.035;
+      ctx.scale(pulse, pulse);
+
+      if (special === "rocket_h" || special === "rocket_v") {
+        // 로얄 트윈 로켓
+        if (special === "rocket_v") ctx.rotate(Math.PI / 2);
+
+        // 뒤 후광
+        const aura = ctx.createRadialGradient(0, 0, r * 0.1, 0, 0, r * 1.05);
+        aura.addColorStop(0, "rgba(253, 224, 71, 0.42)");
+        aura.addColorStop(1, "rgba(253, 224, 71, 0)");
+        ctx.fillStyle = aura;
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 1.05, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 양방향 로켓 몸체
+        ctx.shadowColor = "rgba(0,0,0,0.5)";
+        ctx.shadowBlur = size * 0.1;
+
+        const bodyGrad = ctx.createLinearGradient(0, -r * 0.42, 0, r * 0.42);
+        bodyGrad.addColorStop(0, "#eff6ff");
+        bodyGrad.addColorStop(0.45, "#60a5fa");
+        bodyGrad.addColorStop(1, "#1e3a8a");
+
+        roundRectPath(ctx, -r * 0.56, -r * 0.34, r * 1.12, r * 0.68, r * 0.22);
+        ctx.fillStyle = bodyGrad;
+        ctx.fill();
+        ctx.strokeStyle = "#fde047";
+        ctx.lineWidth = Math.max(1.5, size * 0.045);
+        ctx.stroke();
+
+        // 좌/우 빨간 탄두(화살표)
+        const drawTip = (dir) => {
+          ctx.beginPath();
+          ctx.moveTo(dir * r * 1.02, 0);
+          ctx.lineTo(dir * r * 0.46, -r * 0.44);
+          ctx.lineTo(dir * r * 0.46, r * 0.44);
+          ctx.closePath();
+          const tipGrad = ctx.createLinearGradient(0, -r * 0.44, 0, r * 0.44);
+          tipGrad.addColorStop(0, "#ff8fa3");
+          tipGrad.addColorStop(0.5, "#ef4444");
+          tipGrad.addColorStop(1, "#991b1b");
+          ctx.fillStyle = tipGrad;
+          ctx.fill();
+          ctx.strokeStyle = "#fff5b8";
+          ctx.lineWidth = Math.max(1.2, size * 0.035);
+          ctx.stroke();
+        };
+        drawTip(-1);
+        drawTip(1);
+
+        // 중앙 황금 띠
+        ctx.fillStyle = "#fde047";
+        ctx.fillRect(-r * 0.14, -r * 0.34, r * 0.28, r * 0.68);
+
+      } else if (special === "propeller") {
+        // 황금 로얄 프로펠러 (부드럽게 회전)
+        const aura = ctx.createRadialGradient(0, 0, r * 0.1, 0, 0, r);
+        aura.addColorStop(0, "rgba(56, 189, 248, 0.4)");
+        aura.addColorStop(1, "rgba(56, 189, 248, 0)");
+        ctx.fillStyle = aura;
+        ctx.beginPath();
+        ctx.arc(0, 0, r, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.save();
+        ctx.rotate(timeSec * 3.8);
+        for (let i = 0; i < 3; i++) {
+          ctx.save();
+          ctx.rotate((i * Math.PI * 2) / 3);
+          const bladeGrad = ctx.createLinearGradient(0, -r * 0.15, r * 0.9, r * 0.25);
+          bladeGrad.addColorStop(0, "#bae6fd");
+          bladeGrad.addColorStop(0.45, "#0ea5e9");
+          bladeGrad.addColorStop(1, "#0369a1");
+          ctx.beginPath();
+          ctx.ellipse(r * 0.46, 0, r * 0.48, r * 0.23, 0.15, 0, Math.PI * 2);
+          ctx.fillStyle = bladeGrad;
+          ctx.fill();
+          ctx.strokeStyle = "#fef08a";
+          ctx.lineWidth = Math.max(1.3, size * 0.04);
+          ctx.stroke();
+          ctx.restore();
+        }
+        ctx.restore();
+
+        // 중앙 황금 허브
+        const hubGrad = ctx.createRadialGradient(-r * 0.08, -r * 0.08, 1, 0, 0, r * 0.32);
+        hubGrad.addColorStop(0, "#fffbeb");
+        hubGrad.addColorStop(0.5, "#facc15");
+        hubGrad.addColorStop(1, "#a16207");
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 0.3, 0, Math.PI * 2);
+        ctx.fillStyle = hubGrad;
+        ctx.fill();
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = Math.max(1.2, size * 0.035);
+        ctx.stroke();
+
+      } else if (special === "tnt") {
+        // 로얄 TNT 폭탄 배럴
+        ctx.shadowColor = "rgba(0,0,0,0.55)";
+        ctx.shadowBlur = size * 0.12;
+
+        // 배럴 몸체
+        const barrelGrad = ctx.createLinearGradient(-r * 0.72, 0, r * 0.72, 0);
+        barrelGrad.addColorStop(0, "#7c2d12");
+        barrelGrad.addColorStop(0.3, "#dc2626");
+        barrelGrad.addColorStop(0.7, "#b91c1c");
+        barrelGrad.addColorStop(1, "#450a0a");
+
+        roundRectPath(ctx, -r * 0.72, -r * 0.62, r * 1.44, r * 1.38, r * 0.3);
+        ctx.fillStyle = barrelGrad;
+        ctx.fill();
+
+        ctx.shadowBlur = 0;
+        ctx.strokeStyle = "#f59e0b";
+        ctx.lineWidth = Math.max(1.8, size * 0.055);
+        ctx.stroke();
+
+        // 상/하 철제 밴드
+        ctx.fillStyle = "#334155";
+        ctx.fillRect(-r * 0.72, -r * 0.38, r * 1.44, r * 0.16);
+        ctx.fillRect(-r * 0.72, r * 0.36, r * 1.44, r * 0.16);
+
+        // 중앙 TNT 라벨
+        roundRectPath(ctx, -r * 0.56, -r * 0.18, r * 1.12, r * 0.48, r * 0.1);
+        ctx.fillStyle = "#fef3c7";
+        ctx.fill();
+        ctx.fillStyle = "#991b1b";
+        ctx.font = `900 ${Math.round(size * 0.22)}px -apple-system, sans-serif`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("TNT", 0, r * 0.08);
+
+        // 심지 & 반짝이는 불꽃
+        ctx.beginPath();
+        ctx.moveTo(0, -r * 0.62);
+        ctx.quadraticCurveTo(r * 0.18, -r * 0.92, r * 0.38, -r * 0.88);
+        ctx.strokeStyle = "#d6d3d1";
+        ctx.lineWidth = Math.max(2, size * 0.05);
+        ctx.stroke();
+
+        const sparkR = r * (0.2 + Math.sin(timeSec * 18) * 0.06);
+        const sparkGrad = ctx.createRadialGradient(r * 0.4, -r * 0.88, 1, r * 0.4, -r * 0.88, sparkR);
+        sparkGrad.addColorStop(0, "#ffffff");
+        sparkGrad.addColorStop(0.45, "#fde047");
+        sparkGrad.addColorStop(1, "rgba(239, 68, 68, 0)");
+        ctx.fillStyle = sparkGrad;
+        ctx.beginPath();
+        ctx.arc(r * 0.4, -r * 0.88, sparkR, 0, Math.PI * 2);
+        ctx.fill();
+
+      } else if (special === "lightball") {
+        // 라이트 볼 (프리즘 아케인 오브)
+        const glow = ctx.createRadialGradient(0, 0, r * 0.1, 0, 0, r * 1.15);
+        glow.addColorStop(0, "rgba(255, 255, 255, 0.95)");
+        glow.addColorStop(0.45, "rgba(168, 85, 247, 0.55)");
+        glow.addColorStop(0.8, "rgba(56, 189, 248, 0.25)");
+        glow.addColorStop(1, "rgba(56, 189, 248, 0)");
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 1.15, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 코어 구체
+        const orbGrad = ctx.createRadialGradient(-r * 0.22, -r * 0.22, r * 0.05, 0, 0, r * 0.8);
+        orbGrad.addColorStop(0, "#ffffff");
+        orbGrad.addColorStop(0.32, "#fef08a");
+        orbGrad.addColorStop(0.65, "#ec4899");
+        orbGrad.addColorStop(1, "#312e81");
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 0.78, 0, Math.PI * 2);
+        ctx.fillStyle = orbGrad;
+        ctx.fill();
+        ctx.strokeStyle = "#fffbeb";
+        ctx.lineWidth = Math.max(1.6, size * 0.05);
+        ctx.stroke();
+
+        // 회전하는 무지개 보석 파편 & 전기 링
+        const orbitColors = ["#ff385c", "#38bdf8", "#4ade80", "#facc15", "#e879f9"];
+        for (let i = 0; i < 5; i++) {
+          const ang = timeSec * 2.8 + (i * Math.PI * 2) / 5;
+          const ox = Math.cos(ang) * r * 0.52;
+          const oy = Math.sin(ang) * r * 0.52;
+          ctx.fillStyle = orbitColors[i];
+          ctx.beginPath();
+          ctx.arc(ox, oy, r * 0.14, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      ctx.restore();
+    }
+
+    /** 장애물 그리기 (나무 상자, 석재 상자) */
+    function drawObstacleTile(ctx, kind, hp, cx, cy, size) {
+      ctx.save();
+      ctx.translate(cx, cy);
+      const half = size * 0.45;
+      const w = half * 2;
+
+      if (kind === "crate") {
+        // 나무 상자
+        const grad = ctx.createLinearGradient(-half, -half, half, half);
+        grad.addColorStop(0, "#d9944e");
+        grad.addColorStop(0.5, "#a96628");
+        grad.addColorStop(1, "#6b3a10");
+
+        roundRectPath(ctx, -half, -half, w, w, size * 0.14);
+        ctx.fillStyle = grad;
+        ctx.fill();
+        ctx.lineWidth = Math.max(2, size * 0.06);
+        ctx.strokeStyle = hp >= 2 ? "#f4c44e" : "#5c2e08";
+        ctx.stroke();
+
+        // 대각선 나무 판자
+        ctx.strokeStyle = "rgba(68, 32, 6, 0.55)";
+        ctx.lineWidth = Math.max(2, size * 0.055);
+        ctx.beginPath();
+        ctx.moveTo(-half * 0.72, -half * 0.72);
+        ctx.lineTo(half * 0.72, half * 0.72);
+        ctx.moveTo(half * 0.72, -half * 0.72);
+        ctx.lineTo(-half * 0.72, half * 0.72);
+        ctx.stroke();
+
+        // 안쪽 프레임
+        roundRectPath(ctx, -half * 0.72, -half * 0.72, w * 0.72, w * 0.72, size * 0.08);
+        ctx.strokeStyle = "rgba(255, 222, 168, 0.32)";
+        ctx.lineWidth = Math.max(1.2, size * 0.03);
+        ctx.stroke();
+
+        if (hp >= 2) {
+          // 2겹 보강 황금 철띠 & 못
+          ctx.fillStyle = "#facc15";
+          ctx.fillRect(-half * 0.88, -half * 0.14, w * 0.88, half * 0.28);
+          ctx.fillStyle = "#92400e";
+          ctx.beginPath();
+          ctx.arc(-half * 0.65, 0, size * 0.04, 0, Math.PI * 2);
+          ctx.arc(half * 0.65, 0, size * 0.04, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          // 1겹 남았을 때 균열 표시
+          ctx.strokeStyle = "#3b1803";
+          ctx.lineWidth = Math.max(1.6, size * 0.045);
+          ctx.beginPath();
+          ctx.moveTo(-half * 0.25, -half * 0.6);
+          ctx.lineTo(0, -half * 0.1);
+          ctx.lineTo(half * 0.35, half * 0.25);
+          ctx.stroke();
+        }
+      } else if (kind === "stone") {
+        // 단단한 석재 상자
+        const grad = ctx.createLinearGradient(-half, -half, half, half);
+        grad.addColorStop(0, "#cbd5e1");
+        grad.addColorStop(0.45, "#64748b");
+        grad.addColorStop(1, "#334155");
+
+        roundRectPath(ctx, -half, -half, w, w, size * 0.14);
+        ctx.fillStyle = grad;
+        ctx.fill();
+        ctx.lineWidth = Math.max(2, size * 0.06);
+        ctx.strokeStyle = "#e2e8f0";
+        ctx.stroke();
+
+        // 내부 석재 베벨
+        roundRectPath(ctx, -half * 0.68, -half * 0.68, w * 0.68, w * 0.68, size * 0.08);
+        ctx.fillStyle = "rgba(15, 23, 42, 0.25)";
+        ctx.fill();
+        ctx.strokeStyle = "rgba(255,255,255,0.35)";
+        ctx.lineWidth = Math.max(1.2, size * 0.035);
+        ctx.stroke();
+
+        if (hp >= 2) {
+          // 왕실 석재 문양
+          ctx.fillStyle = "#f4c44e";
+          ctx.beginPath();
+          ctx.arc(0, 0, size * 0.12, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          // 금간 석재
+          ctx.strokeStyle = "#0f172a";
+          ctx.lineWidth = Math.max(1.8, size * 0.05);
+          ctx.beginPath();
+          ctx.moveTo(-half * 0.55, -half * 0.45);
+          ctx.lineTo(-half * 0.05, 0);
+          ctx.lineTo(half * 0.5, -half * 0.2);
+          ctx.moveTo(-half * 0.05, 0);
+          ctx.lineTo(half * 0.2, half * 0.6);
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
+    }
+
+    /** 얼음 타일(바닥) 그리기 */
+    function drawIceTile(ctx, layers, x, y, size) {
+      ctx.save();
+      const pad = size * 0.04;
+      roundRectPath(ctx, x + pad, y + pad, size - pad * 2, size - pad * 2, size * 0.16);
+      const grad = ctx.createLinearGradient(x, y, x + size, y + size);
+      if (layers >= 2) {
+        grad.addColorStop(0, "rgba(224, 242, 254, 0.72)");
+        grad.addColorStop(0.5, "rgba(56, 189, 248, 0.56)");
+        grad.addColorStop(1, "rgba(2, 132, 199, 0.72)");
+      } else {
+        grad.addColorStop(0, "rgba(224, 242, 254, 0.45)");
+        grad.addColorStop(1, "rgba(56, 189, 248, 0.34)");
+      }
+      ctx.fillStyle = grad;
+      ctx.fill();
+      ctx.strokeStyle = layers >= 2 ? "rgba(255,255,255,0.9)" : "rgba(186,230,253,0.75)";
+      ctx.lineWidth = layers >= 2 ? 2.2 : 1.4;
+      ctx.stroke();
+
+      // 결정 대각선 광택
+      ctx.strokeStyle = "rgba(255,255,255,0.55)";
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(x + size * 0.2, y + size * 0.35);
+      ctx.lineTo(x + size * 0.38, y + size * 0.18);
+      ctx.moveTo(x + size * 0.62, y + size * 0.8);
+      ctx.lineTo(x + size * 0.82, y + size * 0.62);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    /** 다크 킹덤 보스 (어둠의 탑 / 어둠의 성채) 2x2 구조물 그리기 */
+    function drawBossStructure(ctx, boss, cellSize, timeSec) {
+      if (!boss || boss.hp <= 0) return;
+      ctx.save();
+      const x = boss.c * cellSize;
+      const y = boss.r * cellSize;
+      const w = boss.w * cellSize;
+      const h = boss.h * cellSize;
+      const hitFlash = boss.hitFlash > 0 ? boss.hitFlash : 0;
+
+      const shakeX = hitFlash > 0 ? (Math.random() - 0.5) * 6 * hitFlash : 0;
+      const shakeY = hitFlash > 0 ? (Math.random() - 0.5) * 6 * hitFlash : 0;
+      ctx.translate(x + shakeX, y + shakeY);
+
+      const pad = cellSize * 0.06;
+      const bw = w - pad * 2;
+      const bh = h - pad * 2;
+
+      // 다크 아우라 글로우
+      const glowPulse = 0.4 + Math.sin(timeSec * 3.5) * 0.15;
+      ctx.shadowColor = boss.style === "citadel" ? `rgba(225, 29, 72, ${glowPulse})` : `rgba(147, 51, 234, ${glowPulse})`;
+      ctx.shadowBlur = 18;
+
+      // 요새 베이스 배경
+      roundRectPath(ctx, pad, pad, bw, bh, cellSize * 0.22);
+      const baseGrad = ctx.createLinearGradient(pad, pad, pad, pad + bh);
+      if (boss.style === "citadel") {
+        baseGrad.addColorStop(0, "#3b0a28");
+        baseGrad.addColorStop(0.5, "#1e0924");
+        baseGrad.addColorStop(1, "#0c0412");
+      } else {
+        baseGrad.addColorStop(0, "#2d144a");
+        baseGrad.addColorStop(0.5, "#180d30");
+        baseGrad.addColorStop(1, "#0b0618");
+      }
+      ctx.fillStyle = baseGrad;
+      ctx.fill();
+
+      ctx.shadowBlur = 0;
+      ctx.lineWidth = 2.6;
+      ctx.strokeStyle = hitFlash > 0 ? "#ffffff" : (boss.style === "citadel" ? "#f43f5e" : "#a855f7");
+      ctx.stroke();
+
+      // 성벽 톱니(성가퀴) & 탑 실루엣
+      const cx = w / 2;
+      const cy = h / 2;
+
+      // 탑 기둥
+      ctx.fillStyle = boss.style === "citadel" ? "#4c1036" : "#3b1c63";
+      roundRectPath(ctx, cx - bw * 0.34, pad + bh * 0.24, bw * 0.68, bh * 0.54, 8);
+      ctx.fill();
+      ctx.strokeStyle = "rgba(255,255,255,0.22)";
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+
+      // 상단 뾰족 지붕 / 첨탑
+      ctx.fillStyle = boss.style === "citadel" ? "#be123c" : "#6d28d9";
+      ctx.beginPath();
+      ctx.moveTo(cx, pad + bh * 0.05);
+      ctx.lineTo(cx + bw * 0.28, pad + bh * 0.28);
+      ctx.lineTo(cx - bw * 0.28, pad + bh * 0.28);
+      ctx.closePath();
+      ctx.fill();
+
+      if (boss.style === "citadel") {
+        // 최종 보스 좌우 쌍둥이 첨탑
+        for (const dir of [-1, 1]) {
+          ctx.beginPath();
+          ctx.moveTo(cx + dir * bw * 0.32, pad + bh * 0.12);
+          ctx.lineTo(cx + dir * bw * 0.42, pad + bh * 0.34);
+          ctx.lineTo(cx + dir * bw * 0.2, pad + bh * 0.34);
+          ctx.closePath();
+          ctx.fillStyle = "#9f1239";
+          ctx.fill();
+        }
+      }
+
+      // 붉게 빛나는 어둠의 눈 / 코어
+      const eyeGlow = 0.7 + Math.sin(timeSec * 6) * 0.3;
+      ctx.fillStyle = `rgba(255, 65, 95, ${eyeGlow})`;
+      ctx.shadowColor = "#ff2a55";
+      ctx.shadowBlur = 10;
+      ctx.beginPath();
+      ctx.ellipse(cx - bw * 0.12, cy - bh * 0.02, bw * 0.07, bh * 0.05, 0.2, 0, Math.PI * 2);
+      ctx.ellipse(cx + bw * 0.12, cy - bh * 0.02, bw * 0.07, bh * 0.05, -0.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+
+      // 피해 입었을 때 균열
+      const dmgRatio = 1 - boss.hp / boss.maxHp;
+      if (dmgRatio > 0.25) {
+        ctx.strokeStyle = "rgba(255, 190, 120, 0.7)";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(cx - bw * 0.22, pad + bh * 0.35);
+        ctx.lineTo(cx - bw * 0.05, cy + bh * 0.08);
+        ctx.lineTo(cx + bw * 0.18, cy + bh * 0.18);
+        ctx.stroke();
+      }
+
+      // 피격 플래시 오버레이
+      if (hitFlash > 0) {
+        roundRectPath(ctx, pad, pad, bw, bh, cellSize * 0.22);
+        ctx.fillStyle = `rgba(255, 255, 255, ${hitFlash * 0.45})`;
+        ctx.fill();
+      }
+
+      // 상단/하단 체력바 (HP Bar)
+      const barW = bw * 0.82;
+      const barH = Math.max(12, cellSize * 0.23);
+      const barX = (w - barW) / 2;
+      const barY = pad + bh - barH - cellSize * 0.1;
+
+      roundRectPath(ctx, barX, barY, barW, barH, barH / 2);
+      ctx.fillStyle = "rgba(0, 0, 0, 0.78)";
+      ctx.fill();
+      ctx.strokeStyle = "#f4c44e";
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      const hpFrac = Math.max(0, boss.hp / boss.maxHp);
+      if (hpFrac > 0) {
+        roundRectPath(ctx, barX + 1.5, barY + 1.5, (barW - 3) * hpFrac, barH - 3, (barH - 3) / 2);
+        const hpGrad = ctx.createLinearGradient(barX, barY, barX + barW, barY);
+        hpGrad.addColorStop(0, "#ef4444");
+        hpGrad.addColorStop(0.5, "#f97316");
+        hpGrad.addColorStop(1, "#facc15");
+        ctx.fillStyle = hpGrad;
+        ctx.fill();
+      }
+
+      ctx.fillStyle = "#ffffff";
+      ctx.font = `900 ${Math.max(10, Math.round(barH * 0.78))}px -apple-system, sans-serif`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(`HP ${boss.hp}/${boss.maxHp}`, w / 2, barY + barH / 2 + 0.5);
+
+      ctx.restore();
+    }
+
+    /** HUD 목표 아이콘용 미니 캔버스 렌더링 */
+    function renderGoalIconCanvas(canvas, type) {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const px = 30;
+      canvas.width = px * dpr;
+      canvas.height = px * dpr;
+      const ctx = canvas.getContext("2d");
+      ctx.scale(dpr, dpr);
+      ctx.clearRect(0, 0, px, px);
+
+      if (GEM_TYPES.includes(type)) {
+        drawGemSymbol(ctx, type, px / 2, px / 2, px * 0.96);
+      } else if (type === "crate") {
+        drawObstacleTile(ctx, "crate", 2, px / 2, px / 2, px * 0.92);
+      } else if (type === "stone") {
+        drawObstacleTile(ctx, "stone", 2, px / 2, px / 2, px * 0.92);
+      } else if (type === "ice") {
+        drawIceTile(ctx, 2, 2, 2, px - 4);
+      } else if (type === "boss") {
+        // 미니 어둠의 탑 아이콘
+        roundRectPath(ctx, 3, 3, px - 6, px - 6, 7);
+        ctx.fillStyle = "#3b0a28";
+        ctx.fill();
+        ctx.strokeStyle = "#f43f5e";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.fillStyle = "#be123c";
+        ctx.beginPath();
+        ctx.moveTo(px / 2, 5);
+        ctx.lineTo(px - 7, 15);
+        ctx.lineTo(7, 15);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = "#ff4d6d";
+        ctx.beginPath();
+        ctx.arc(px / 2 - 4, 19, 2.2, 0, Math.PI * 2);
+        ctx.arc(px / 2 + 4, 19, 2.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    /* ============================================================
+       5. 핵심 매치-3 퍼즐 게임 엔진
+       ============================================================ */
+    class RoyalKingdomGame {
+      constructor() {
+        this.canvas = document.getElementById("gameCanvas");
+        this.ctx = this.canvas.getContext("2d");
+
+        // DOM 요소 참조
+        this.els = {
+          stageNum: document.getElementById("stageNumLabel"),
+          stageName: document.getElementById("stageNameLabel"),
+          movesBox: document.getElementById("movesBox"),
+          movesValue: document.getElementById("movesValue"),
+          goalsContainer: document.getElementById("goalsContainer"),
+          statusToast: document.getElementById("statusToast"),
+          centerBanner: document.getElementById("centerBanner"),
+          boosterHammer: document.getElementById("boosterHammer"),
+          boosterShuffle: document.getElementById("boosterShuffle"),
+          boosterCannon: document.getElementById("boosterCannon"),
+          countHammer: document.getElementById("countHammer"),
+          countShuffle: document.getElementById("countShuffle"),
+          countCannon: document.getElementById("countCannon"),
+          soundBtn: document.getElementById("soundBtn"),
+          footerRestorePct: document.getElementById("footerRestorePct"),
+          footerRestoreBar: document.getElementById("footerRestoreBar"),
+          totalCoinsDisplay: document.getElementById("totalCoinsDisplay"),
+          stageModal: document.getElementById("stageModal"),
+          stageList: document.getElementById("stageList"),
+          modalRestorePct: document.getElementById("modalRestorePct"),
+          modalRestoreBar: document.getElementById("modalRestoreBar"),
+          resultModal: document.getElementById("resultModal"),
+          resultTitle: document.getElementById("resultTitle"),
+          resultSubtitle: document.getElementById("resultSubtitle"),
+          resScore: document.getElementById("resScore"),
+          resCoins: document.getElementById("resCoins"),
+          resRestorePct: document.getElementById("resRestorePct"),
+          resRestoreBar: document.getElementById("resRestoreBar"),
+          resultBtnRow: document.getElementById("resultBtnRow"),
+          guideModal: document.getElementById("guideModal")
+        };
+
+        this.save = loadSaveData();
+        this.currentStageIdx = 0;
+        this.sessionId = 0; // 비동기 애니메이션 안전 중단용 토큰
+
+        // 보드 크기 / 렌더링 메트릭
+        this.boardPx = 320;
+        this.cellSize = 40;
+        this.dpr = 1;
+
+        // 게임 상태
+        this.state = "IDLE"; // IDLE | BUSY | FINALE | MODAL
+        this.grid = [];
+        this.ice = [];
+        this.boss = null;
+        this.movesLeft = 20;
+        this.score = 0;
+        this.goals = [];
+        this.boosters = { hammer: 2, shuffle: 2, cannon: 1 };
+        this.activeBooster = null; // 'hammer' | 'cannon' | null
+
+        // 입력 및 힌트 상태
+        this.selectedCell = null;
+        this.dragStartCell = null;
+        this.dragStartPx = null;
+        this.isPointerDown = false;
+        this.lastActivityTime = performance.now();
+        this.hintCells = null;
+
+        // 시각 효과 (파티클, 빔, 충격파, 번개, 비행체, 텍스트, 망치, 흔들림)
+        this.particles = [];
+        this.beams = [];
+        this.shockwaves = [];
+        this.lightnings = [];
+        this.flyers = [];
+        this.floatingTexts = [];
+        this.hammers = [];
+        this.shakeTime = 0;
+        this.shakeMag = 0;
+        this.toastTimer = null;
+        this.bannerTimer = null;
+
+        this.bindEvents();
+        this.resizeCanvas();
+        this.updateGlobalProgressUI();
+
+        // 다음 미클리어 스테이지부터 자동 시작
+        let startIdx = STAGES.findIndex((s) => !this.save.cleared[s.id]);
+        if (startIdx < 0) startIdx = 0;
+        this.loadStage(startIdx);
+
+        this.lastFrameTime = performance.now();
+        requestAnimationFrame((t) => this.loop(t));
+      }
+
+      /* ------------------------------------------------------------
+         초기 이벤트 바인딩 & 반응형 캔버스 리사이즈
+         ------------------------------------------------------------ */
+      bindEvents() {
+        window.addEventListener("resize", () => this.resizeCanvas());
+
+        // 첫 터치/클릭 시 iOS Safari 오디오 잠금 해제
+        const unlockOnce = () => {
+          sound.unlock();
+        };
+        window.addEventListener("pointerdown", unlockOnce, { passive: true });
+        window.addEventListener("touchstart", unlockOnce, { passive: true });
+
+        // 캔버스 포인터 이벤트 (터치 스와이프 & 탭 모두 통합 지원)
+        this.canvas.addEventListener("pointerdown", (e) => this.onPointerDown(e));
+        this.canvas.addEventListener("pointermove", (e) => this.onPointerMove(e));
+        window.addEventListener("pointerup", (e) => this.onPointerUp(e));
+        window.addEventListener("pointercancel", (e) => this.onPointerUp(e));
+
+        // 상단 버튼
+        this.els.soundBtn.addEventListener("click", () => {
+          const on = sound.toggle();
+          this.els.soundBtn.textContent = on ? "🔊" : "🔇";
+        });
+        document.getElementById("restartBtn").addEventListener("click", () => {
+          sound.unlock();
+          this.loadStage(this.currentStageIdx);
+          this.showToast("스테이지를 처음부터 다시 시작합니다!");
+        });
+        const openStages = () => {
+          sound.unlock();
+          this.openStageModal();
+        };
+        document.getElementById("stagesBtn").addEventListener("click", openStages);
+        document.getElementById("stageHeaderBtn").addEventListener("click", openStages);
+        document.getElementById("closeStageModalBtn").addEventListener("click", () => {
+          this.els.stageModal.classList.remove("open");
+          if (this.state === "MODAL") this.state = "IDLE";
+        });
+
+        // 가이드 모달
+        document.getElementById("guideBtn").addEventListener("click", () => {
+          sound.unlock();
+          this.els.guideModal.classList.add("open");
+        });
+        document.getElementById("closeGuideBtn").addEventListener("click", () => {
+          this.els.guideModal.classList.remove("open");
+        });
+
+        // 부스터 버튼
+        this.els.boosterHammer.addEventListener("click", () => this.toggleBooster("hammer"));
+        this.els.boosterCannon.addEventListener("click", () => this.toggleBooster("cannon"));
+        this.els.boosterShuffle.addEventListener("click", () => this.useShuffleBooster());
+      }
+
+      resizeCanvas() {
+        const frame = document.getElementById("boardFrame");
+        const stage = frame.parentElement;
+        const availW = stage.clientWidth;
+        const availH = stage.clientHeight;
+        const side = Math.max(240, Math.floor(Math.min(availW, availH)));
+        frame.style.width = side + "px";
+        frame.style.height = side + "px";
+
+        const inner = frame.querySelector(".board-inner");
+        const rect = inner.getBoundingClientRect();
+        this.boardPx = Math.max(220, Math.floor(rect.width));
+        this.dpr = Math.min(window.devicePixelRatio || 1, 3);
+        this.canvas.width = Math.round(this.boardPx * this.dpr);
+        this.canvas.height = Math.round(this.boardPx * this.dpr);
+        this.cellSize = this.boardPx / GRID_SIZE;
+      }
+
+      /* ------------------------------------------------------------
+         스테이지 로드 및 초기 보드 생성
+         ------------------------------------------------------------ */
+      loadStage(stageIdx) {
+        this.sessionId++;
+        this.currentStageIdx = stageIdx;
+        const cfg = STAGES[stageIdx];
+
+        this.state = "IDLE";
+        this.activeBooster = null;
+        this.selectedCell = null;
+        this.hintCells = null;
+        this.lastActivityTime = performance.now();
+
+        this.movesLeft = cfg.moves;
+        this.score = 0;
+        this.boosters = { ...cfg.boosters };
+        this.goals = cfg.goals.map((g) => ({
+          type: g.type,
+          target: g.count,
+          remaining: g.count
+        }));
+
+        // 시각 이펙트 초기화
+        this.particles = [];
+        this.beams = [];
+        this.shockwaves = [];
+        this.lightnings = [];
+        this.flyers = [];
+        this.floatingTexts = [];
+        this.hammers = [];
+        this.shakeTime = 0;
+
+        // 얼음 & 보드 초기화
+        this.ice = Array.from({ length: GRID_SIZE }, () => Array(GRID_SIZE).fill(0));
+        for (const [r, c, layers] of cfg.ice) {
+          this.ice[r][c] = layers;
+        }
+
+        this.grid = Array.from({ length: GRID_SIZE }, () => Array(GRID_SIZE).fill(null));
+
+        // 보스 배치
+        if (cfg.boss) {
+          this.boss = { ...cfg.boss, hitFlash: 0 };
+          for (let r = this.boss.r; r < this.boss.r + this.boss.h; r++) {
+            for (let c = this.boss.c; c < this.boss.c + this.boss.w; c++) {
+              this.grid[r][c] = {
+                kind: "boss",
+                r, c, x: c, y: r, scale: 1, alpha: 1
+              };
+            }
+          }
+        } else {
+          this.boss = null;
+        }
+
+        // 나무 상자 & 석재 상자 배치
+        for (const [r, c, hp] of cfg.crates) {
+          this.grid[r][c] = {
+            kind: "crate", hp, maxHp: hp,
+            r, c, x: c, y: r, scale: 1, alpha: 1, hitFlash: 0
+          };
+        }
+        for (const [r, c, hp] of cfg.stones) {
+          this.grid[r][c] = {
+            kind: "stone", hp, maxHp: hp,
+            r, c, x: c, y: r, scale: 1, alpha: 1, hitFlash: 0
+          };
+        }
+
+        // 초기 매치가 없도록 일반 보석 채우기
+        for (let r = 0; r < GRID_SIZE; r++) {
+          for (let c = 0; c < GRID_SIZE; c++) {
+            if (!this.grid[r][c]) {
+              const color = this.pickSafeInitialGem(r, c);
+              this.grid[r][c] = this.createGemTile(color, r, c, r - 1.2);
+            }
+          }
+        }
+
+        // 가능한 수가 없으면 보드 섞기
+        if (this.findAllValidMoves().length === 0) {
+          this.shuffleNormalGemsInstant();
+        }
+
+        // UI 갱신
+        this.els.stageNum.textContent = cfg.isBoss ? `STAGE ${cfg.id} · BOSS` : `STAGE ${cfg.id}`;
+        this.els.stageName.textContent = cfg.name;
+        this.els.resultModal.classList.remove("open");
+        this.els.stageModal.classList.remove("open");
+        this.renderGoalsHUD();
+        this.updateMovesUI();
+        this.updateBoostersUI();
+        this.showBanner(cfg.isBoss ? `⚔️ ${cfg.name}!` : `STAGE ${cfg.id} · ${cfg.name}`, 1300);
+      }
+
+      createGemTile(gemType, r, c, startY = r, special = null) {
+        return {
+          kind: "gem",
+          color: gemType, // 'crown' | 'shield' | 'leaf' | 'coin' | 'potion' | null (lightball)
+          special,        // null | 'rocket_h' | 'rocket_v' | 'propeller' | 'tnt' | 'lightball'
+          r, c,
+          x: c,
+          y: startY,
+          scale: 1,
+          alpha: 1,
+          pulse: 0
+        };
+      }
+
+      pickSafeInitialGem(r, c) {
+        const forbidden = new Set();
+        // 가로 3매치 방지
+        if (c >= 2 && this.isGem(r, c - 1) && this.isGem(r, c - 2) &&
+            this.grid[r][c - 1].color === this.grid[r][c - 2].color) {
+          forbidden.add(this.grid[r][c - 1].color);
+        }
+        // 세로 3매치 방지
+        if (r >= 2 && this.isGem(r - 1, c) && this.isGem(r - 2, c) &&
+            this.grid[r - 1][c].color === this.grid[r - 2][c].color) {
+          forbidden.add(this.grid[r - 1][c].color);
+        }
+        // 2x2 사각형 매치 방지
+        if (r >= 1 && c >= 1 && this.isGem(r - 1, c) && this.isGem(r, c - 1) && this.isGem(r - 1, c - 1)) {
+          const col = this.grid[r - 1][c - 1].color;
+          if (this.grid[r - 1][c].color === col && this.grid[r][c - 1].color === col) {
+            forbidden.add(col);
+          }
+        }
+        const candidates = GEM_TYPES.filter((t) => !forbidden.has(t));
+        const pool = candidates.length ? candidates : GEM_TYPES;
+        return pool[Math.floor(Math.random() * pool.length)];
+      }
+
+      isInBounds(r, c) {
+        return r >= 0 && r < GRID_SIZE && c >= 0 && c < GRID_SIZE;
+      }
+
+      isGem(r, c) {
+        return this.isInBounds(r, c) && this.grid[r][c] && this.grid[r][c].kind === "gem";
+      }
+
+      isNormalGem(r, c) {
+        return this.isGem(r, c) && !this.grid[r][c].special;
+      }
+
+      isSpecial(r, c) {
+        return this.isGem(r, c) && !!this.grid[r][c].special;
+      }
+
+      /* ------------------------------------------------------------
+         UI 업데이트 (HUD, 목표, 부스터, 진행률, 토스트/배너)
+         ------------------------------------------------------------ */
+      renderGoalsHUD() {
+        const container = this.els.goalsContainer;
+        container.innerHTML = "";
+        this.goalDomMap = {};
+        for (const g of this.goals) {
+          const item = document.createElement("div");
+          item.className = "goal-item" + (g.remaining <= 0 ? " completed" : "");
+          const cv = document.createElement("canvas");
+          cv.className = "goal-icon-canvas";
+          renderGoalIconCanvas(cv, g.type);
+
+          const cnt = document.createElement("span");
+          cnt.className = "goal-count" + (g.remaining <= 0 ? " done" : "");
+          cnt.textContent = g.remaining <= 0 ? "✓" : String(g.remaining);
+
+          item.appendChild(cv);
+          item.appendChild(cnt);
+          container.appendChild(item);
+          this.goalDomMap[g.type] = { item, cnt };
+        }
+      }
+
+      decrementGoal(type, amount = 1) {
+        const goal = this.goals.find((g) => g.type === type);
+        if (!goal || goal.remaining <= 0) return false;
+        goal.remaining = Math.max(0, goal.remaining - amount);
+        const dom = this.goalDomMap[type];
+        if (dom) {
+          dom.cnt.textContent = goal.remaining <= 0 ? "✓" : String(goal.remaining);
+          if (goal.remaining <= 0) {
+            dom.item.classList.add("completed");
+            dom.cnt.classList.add("done");
+          }
+          dom.item.classList.remove("bump");
+          void dom.item.offsetWidth;
+          dom.item.classList.add("bump");
+          setTimeout(() => dom.item.classList.remove("bump"), 220);
+        }
+        return true;
+      }
+
+      areAllGoalsComplete() {
+        return this.goals.every((g) => g.remaining <= 0);
+      }
+
+      updateMovesUI() {
+        this.els.movesValue.textContent = String(this.movesLeft);
+        if (this.movesLeft <= 5 && this.movesLeft > 0) {
+          this.els.movesBox.classList.add("low-moves");
+        } else {
+          this.els.movesBox.classList.remove("low-moves");
+        }
+      }
+
+      updateBoostersUI() {
+        this.els.countHammer.textContent = String(this.boosters.hammer);
+        this.els.countShuffle.textContent = String(this.boosters.shuffle);
+        this.els.countCannon.textContent = String(this.boosters.cannon);
+
+        this.els.boosterHammer.disabled = this.boosters.hammer <= 0;
+        this.els.boosterShuffle.disabled = this.boosters.shuffle <= 0;
+        this.els.boosterCannon.disabled = this.boosters.cannon <= 0;
+
+        this.els.boosterHammer.classList.toggle("active", this.activeBooster === "hammer");
+        this.els.boosterCannon.classList.toggle("active", this.activeBooster === "cannon");
+      }
+
+      updateGlobalProgressUI() {
+        const pct = getRestorationPercent(this.save);
+        this.els.footerRestorePct.textContent = pct + "%";
+        this.els.footerRestoreBar.style.width = pct + "%";
+        this.els.totalCoinsDisplay.textContent = String(this.save.coins);
+      }
+
+      showToast(msg, duration = 2200) {
+        this.els.statusToast.textContent = msg;
+        this.els.statusToast.classList.add("visible");
+        clearTimeout(this.toastTimer);
+        if (duration > 0) {
+          this.toastTimer = setTimeout(() => {
+            this.els.statusToast.classList.remove("visible");
+          }, duration);
+        }
+      }
+
+      hideToast() {
+        clearTimeout(this.toastTimer);
+        this.els.statusToast.classList.remove("visible");
+      }
+
+      showBanner(msg, duration = 1200) {
+        this.els.centerBanner.textContent = msg;
+        this.els.centerBanner.classList.add("visible");
+        clearTimeout(this.bannerTimer);
+        this.bannerTimer = setTimeout(() => {
+          this.els.centerBanner.classList.remove("visible");
+        }, duration);
+      }
+
+      /* ------------------------------------------------------------
+         부스터 로직 (왕의 망치, 로얄 셔플, 십자 대포)
+         ------------------------------------------------------------ */
+      toggleBooster(kind) {
+        sound.unlock();
+        if (this.state !== "IDLE") return;
+        if (this.boosters[kind] <= 0) return;
+
+        if (this.activeBooster === kind) {
+          this.activeBooster = null;
+          this.hideToast();
+        } else {
+          this.activeBooster = kind;
+          this.selectedCell = null;
+          const label = kind === "hammer"
+            ? "🔨 왕의 망치: 타격할 칸을 탭하세요!"
+            : "💣 십자 대포: 가로+세로 타격할 중심 칸을 탭하세요!";
+          this.showToast(label, 0);
+        }
+        this.updateBoostersUI();
+      }
+
+      async useShuffleBooster() {
+        sound.unlock();
+        if (this.state !== "IDLE") return;
+        if (this.boosters.shuffle <= 0) return;
+
+        this.activeBooster = null;
+        this.selectedCell = null;
+        this.boosters.shuffle--;
+        this.updateBoostersUI();
+
+        const sid = this.sessionId;
+        this.state = "BUSY";
+        this.showToast("🌀 로얄 셔플로 보드를 재배치합니다!", 1400);
+        await this.performBoardShuffle(sid);
+        if (sid !== this.sessionId) return;
+        this.state = "IDLE";
+        this.resetIdleTimer();
+      }
+
+      async executeTargetedBooster(r, c) {
+        const kind = this.activeBooster;
+        const sid = this.sessionId;
+        this.activeBooster = null;
+        this.hideToast();
+        this.boosters[kind]--;
+        this.updateBoostersUI();
+        this.state = "BUSY";
+        this.hintCells = null;
+
+        if (kind === "hammer") {
+          // 왕의 망치 애니메이션 + 즉시 타격
+          this.hammers.push({
+            x: (c + 0.5) * this.cellSize,
+            y: (r + 0.5) * this.cellSize,
+            t: 0,
+            dur: 0.34
+          });
+          await this.sleep(160);
+          if (sid !== this.sessionId) return;
+          sound.hammer();
+          this.triggerShake(6, 0.22);
+          this.spawnShockwave(c, r, "#fde047", this.cellSize * 1.3);
+
+          const tile = this.grid[r][c];
+          if (tile && tile.kind === "boss") {
+            this.damageBoss(2, r, c);
+          } else {
+            await this.hitCellFromSpecial(r, c, sid, "hammer");
+          }
+        } else if (kind === "cannon") {
+          // 십자 대포: 선택한 칸의 가로 + 세로 전체 타격
+          sound.rocket();
+          sound.tnt();
+          this.triggerShake(9, 0.32);
+          this.spawnBeam(r, c, "h", "#fbbf24");
+          this.spawnBeam(r, c, "v", "#fbbf24");
+          this.spawnShockwave(c, r, "#fb923c", this.cellSize * 2.2);
+
+          const targets = [];
+          for (let col = 0; col < GRID_SIZE; col++) targets.push([r, col]);
+          for (let row = 0; row < GRID_SIZE; row++) {
+            if (row !== r) targets.push([row, c]);
+          }
+          await this.applySpecialAreaHit(targets, sid, 2);
+        }
+
+        if (sid !== this.sessionId) return;
+        await this.resolveGravityAndCascades(sid, 1);
+        if (sid !== this.sessionId) return;
+        await this.afterTurnSettled(sid);
+      }
+
+      /* ------------------------------------------------------------
+         터치 스와이프 및 탭 입력 처리
+         ------------------------------------------------------------ */
+      getCellFromPointer(e) {
+        const rect = this.canvas.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+        const c = Math.floor((x / rect.width) * GRID_SIZE);
+        const r = Math.floor((y / rect.height) * GRID_SIZE);
+        if (!this.isInBounds(r, c)) return null;
+        return { r, c, x, y };
+      }
+
+      onPointerDown(e) {
+        e.preventDefault();
+        sound.unlock();
+        if (this.state !== "IDLE") return;
+
+        const pos = this.getCellFromPointer(e);
+        if (!pos) return;
+        this.resetIdleTimer();
+
+        // 부스터 타겟팅 모드인 경우 즉시 발동
+        if (this.activeBooster) {
+          this.executeTargetedBooster(pos.r, pos.c);
+          return;
+        }
+
+        if (!this.isGem(pos.r, pos.c)) {
+          this.selectedCell = null;
+          return;
+        }
+
+        this.isPointerDown = true;
+        this.dragStartCell = { r: pos.r, c: pos.c };
+        this.dragStartPx = { x: pos.x, y: pos.y };
+      }
+
+      onPointerMove(e) {
+        if (!this.isPointerDown || this.state !== "IDLE" || !this.dragStartCell) return;
+        e.preventDefault();
+        const rect = this.canvas.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+        const dx = x - this.dragStartPx.x;
+        const dy = y - this.dragStartPx.y;
+        const threshold = (rect.width / GRID_SIZE) * 0.28;
+
+        if (Math.hypot(dx, dy) >= threshold) {
+          let dr = 0, dc = 0;
+          if (Math.abs(dx) > Math.abs(dy)) dc = dx > 0 ? 1 : -1;
+          else dr = dy > 0 ? 1 : -1;
+
+          const nr = this.dragStartCell.r + dr;
+          const nc = this.dragStartCell.c + dc;
+          const from = this.dragStartCell;
+          this.isPointerDown = false;
+          this.dragStartCell = null;
+          this.selectedCell = null;
+
+          if (this.isGem(nr, nc)) {
+            this.attemptSwap(from.r, from.c, nr, nc);
+          }
+        }
+      }
+
+      onPointerUp() {
+        if (!this.isPointerDown) return;
+        const cell = this.dragStartCell;
+        this.isPointerDown = false;
+        this.dragStartCell = null;
+
+        if (!cell || this.state !== "IDLE") return;
+
+        // 탭으로 처리
+        if (this.selectedCell) {
+          const dr = Math.abs(this.selectedCell.r - cell.r);
+          const dc = Math.abs(this.selectedCell.c - cell.c);
+          if (dr + dc === 1 && this.isGem(cell.r, cell.c)) {
+            const from = this.selectedCell;
+            this.selectedCell = null;
+            this.attemptSwap(from.r, from.c, cell.r, cell.c);
+            return;
+          }
+          if (dr === 0 && dc === 0) {
+            // 이미 선택된 특수 블록을 다시 탭하거나, 단독 탭 발동
+            if (this.isSpecial(cell.r, cell.c)) {
+              this.selectedCell = null;
+              this.activateSingleSpecialTap(cell.r, cell.c);
+              return;
+            }
+            this.selectedCell = null;
+            return;
+          }
+        }
+
+        // 특수 블록 단독 탭 즉시 발동 (로얄 킹덤 방식!)
+        if (this.isSpecial(cell.r, cell.c)) {
+          this.selectedCell = null;
+          this.activateSingleSpecialTap(cell.r, cell.c);
+          return;
+        }
+
+        this.selectedCell = { r: cell.r, c: cell.c };
+      }
+
+      /* ------------------------------------------------------------
+         스와이프 스왑, 특수 블록 단독 발동, 특수 블록 콤보
+         ------------------------------------------------------------ */
+      async activateSingleSpecialTap(r, c) {
+        const sid = this.sessionId;
+        const tile = this.grid[r][c];
+        if (!tile || !tile.special) return;
+
+        this.state = "BUSY";
+        this.hintCells = null;
+        this.movesLeft = Math.max(0, this.movesLeft - 1);
+        this.updateMovesUI();
+
+        if (tile.special === "lightball") {
+          // 단독 탭한 라이트 볼은 보드에서 가장 많은 보석 색상을 자동 타격
+          const bestColor = this.findMostCommonGemColor();
+          await this.triggerLightBallColor(r, c, bestColor, sid);
+        } else {
+          await this.triggerSpecialAt(r, c, sid);
+        }
+
+        if (sid !== this.sessionId) return;
+        await this.resolveGravityAndCascades(sid, 1);
+        if (sid !== this.sessionId) return;
+        await this.afterTurnSettled(sid);
+      }
+
+      async attemptSwap(r1, c1, r2, c2) {
+        const sid = this.sessionId;
+        const t1 = this.grid[r1][c1];
+        const t2 = this.grid[r2][c2];
+        if (!t1 || !t2 || t1.kind !== "gem" || t2.kind !== "gem") return;
+
+        this.state = "BUSY";
+        this.hintCells = null;
+        sound.swap();
+
+        // 부드러운 스왑 애니메이션
+        await this.animateSwap(r1, c1, r2, c2, 130);
+        if (sid !== this.sessionId) return;
+
+        // 배열 내 실제 위치 교체
+        this.swapGridEntries(r1, c1, r2, c2);
+
+        const s1 = t1.special;
+        const s2 = t2.special;
+
+        // 케이스 A: 특수 블록 + 특수 블록 콤보!
+        if (s1 && s2) {
+          this.movesLeft = Math.max(0, this.movesLeft - 1);
+          this.updateMovesUI();
+          await this.triggerSpecialCombo(r2, c2, t1, r1, c1, t2, sid);
+          if (sid !== this.sessionId) return;
+          await this.resolveGravityAndCascades(sid, 1);
+          if (sid !== this.sessionId) return;
+          await this.afterTurnSettled(sid);
+          return;
+        }
+
+        // 케이스 B: 라이트 볼 + 일반 보석
+        if (s1 === "lightball" || s2 === "lightball") {
+          this.movesLeft = Math.max(0, this.movesLeft - 1);
+          this.updateMovesUI();
+          if (s1 === "lightball") {
+            await this.triggerLightBallColor(r2, c2, t2.color, sid);
+          } else {
+            await this.triggerLightBallColor(r1, c1, t1.color, sid);
+          }
+          if (sid !== this.sessionId) return;
+          await this.resolveGravityAndCascades(sid, 1);
+          if (sid !== this.sessionId) return;
+          await this.afterTurnSettled(sid);
+          return;
+        }
+
+        // 케이스 C: 특수 블록(로켓/TNT/프로펠러) + 일반 보석 스왑 → 이동한 위치에서 즉시 발동!
+        // (혹시 일반 매치도 같이 생기면 매치도 함께 처리)
+        const matches = this.findAllMatches();
+        if (s1 || s2) {
+          this.movesLeft = Math.max(0, this.movesLeft - 1);
+          this.updateMovesUI();
+
+          if (matches.length > 0) {
+            await this.clearMatchClusters(matches, [{ r: r1, c: c1 }, { r: r2, c: c2 }], 1, sid);
+          }
+          if (sid !== this.sessionId) return;
+
+          if (s1 && this.grid[r2][c2] === t1) {
+            await this.triggerSpecialAt(r2, c2, sid);
+          }
+          if (sid !== this.sessionId) return;
+          if (s2 && this.grid[r1][c1] === t2) {
+            await this.triggerSpecialAt(r1, c1, sid);
+          }
+          if (sid !== this.sessionId) return;
+          await this.resolveGravityAndCascades(sid, 1);
+          if (sid !== this.sessionId) return;
+          await this.afterTurnSettled(sid);
+          return;
+        }
+
+        // 케이스 D: 일반 보석 매치 검사
+        if (matches.length > 0) {
+          this.movesLeft = Math.max(0, this.movesLeft - 1);
+          this.updateMovesUI();
+          await this.clearMatchClusters(matches, [{ r: r2, c: c2 }, { r: r1, c: c1 }], 1, sid);
+          if (sid !== this.sessionId) return;
+          await this.resolveGravityAndCascades(sid, 2);
+          if (sid !== this.sessionId) return;
+          await this.afterTurnSettled(sid);
+        } else {
+          // 매치 실패 → 되돌아가기 애니메이션
+          sound.invalid();
+          await this.animateSwap(r1, c1, r2, c2, 130);
+          if (sid !== this.sessionId) return;
+          this.swapGridEntries(r1, c1, r2, c2);
+          this.syncTileCoords();
+          this.state = "IDLE";
+          this.resetIdleTimer();
+        }
+      }
+
+      swapGridEntries(r1, c1, r2, c2) {
+        const tmp = this.grid[r1][c1];
+        this.grid[r1][c1] = this.grid[r2][c2];
+        this.grid[r2][c2] = tmp;
+        if (this.grid[r1][c1]) {
+          this.grid[r1][c1].r = r1;
+          this.grid[r1][c1].c = c1;
+          this.grid[r1][c1].x = c1;
+          this.grid[r1][c1].y = r1;
+        }
+        if (this.grid[r2][c2]) {
+          this.grid[r2][c2].r = r2;
+          this.grid[r2][c2].c = c2;
+          this.grid[r2][c2].x = c2;
+          this.grid[r2][c2].y = r2;
+        }
+      }
+
+      syncTileCoords() {
+        for (let r = 0; r < GRID_SIZE; r++) {
+          for (let c = 0; c < GRID_SIZE; c++) {
+            const t = this.grid[r][c];
+            if (t) {
+              t.r = r; t.c = c;
+              t.x = c; t.y = r;
+              t.scale = 1; t.alpha = 1;
+            }
+          }
+        }
+      }
+
+      animateSwap(r1, c1, r2, c2, durMs) {
+        const t1 = this.grid[r1][c1];
+        const t2 = this.grid[r2][c2];
+        const start = performance.now();
+        return new Promise((resolve) => {
+          const step = (now) => {
+            const p = Math.min(1, (now - start) / durMs);
+            const ease = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+            if (t1) {
+              t1.x = c1 + (c2 - c1) * ease;
+              t1.y = r1 + (r2 - r1) * ease;
+            }
+            if (t2) {
+              t2.x = c2 + (c1 - c2) * ease;
+              t2.y = r2 + (r1 - r2) * ease;
+            }
+            if (p < 1) requestAnimationFrame(step);
+            else resolve();
+          };
+          requestAnimationFrame(step);
+        });
+      }
+
+      /* ------------------------------------------------------------
+         매치 탐색 엔진 (3매치, 4매치 로켓, 2x2 프로펠러, L/T TNT, 5매치 라이트볼)
+         ------------------------------------------------------------ */
+      findAllMatches() {
+        const hRuns = [];
+        const vRuns = [];
+        const squares = [];
+
+        // 1. 가로 런 탐색
+        for (let r = 0; r < GRID_SIZE; r++) {
+          let c = 0;
+          while (c < GRID_SIZE) {
+            if (!this.isNormalGem(r, c)) { c++; continue; }
+            const col = this.grid[r][c].color;
+            let end = c + 1;
+            while (end < GRID_SIZE && this.isNormalGem(r, end) && this.grid[r][end].color === col) end++;
+            if (end - c >= 3) {
+              const cells = [];
+              for (let k = c; k < end; k++) cells.push({ r, c: k });
+              hRuns.push({ color: col, dir: "h", len: end - c, cells });
+            }
+            c = end;
+          }
+        }
+
+        // 2. 세로 런 탐색
+        for (let c = 0; c < GRID_SIZE; c++) {
+          let r = 0;
+          while (r < GRID_SIZE) {
+            if (!this.isNormalGem(r, c)) { r++; continue; }
+            const col = this.grid[r][c].color;
+            let end = r + 1;
+            while (end < GRID_SIZE && this.isNormalGem(end, c) && this.grid[end][c].color === col) end++;
+            if (end - r >= 3) {
+              const cells = [];
+              for (let k = r; k < end; k++) cells.push({ r: k, c });
+              vRuns.push({ color: col, dir: "v", len: end - r, cells });
+            }
+            r = end;
+          }
+        }
+
+        // 3. 2x2 사각형 탐색 (프로펠러)
+        for (let r = 0; r < GRID_SIZE - 1; r++) {
+          for (let c = 0; c < GRID_SIZE - 1; c++) {
+            if (!this.isNormalGem(r, c)) continue;
+            const col = this.grid[r][c].color;
+            if (
+              this.isNormalGem(r, c + 1) && this.grid[r][c + 1].color === col &&
+              this.isNormalGem(r + 1, c) && this.grid[r + 1][c].color === col &&
+              this.isNormalGem(r + 1, c + 1) && this.grid[r + 1][c + 1].color === col
+            ) {
+              squares.push({
+                color: col,
+                cells: [
+                  { r, c }, { r, c: c + 1 },
+                  { r: r + 1, c }, { r: r + 1, c: c + 1 }
+                ]
+              });
+            }
+          }
+        }
+
+        if (hRuns.length === 0 && vRuns.length === 0 && squares.length === 0) return [];
+
+        // 4. 동일 색상의 교차/인접한 매치 조각을 클러스터로 통합
+        const allShapes = [
+          ...hRuns.map((x) => ({ ...x, kind: "h" })),
+          ...vRuns.map((x) => ({ ...x, kind: "v" })),
+          ...squares.map((x) => ({ ...x, kind: "sq", len: 4 }))
+        ];
+
+        const visited = new Array(allShapes.length).fill(false);
+        const clusters = [];
+
+        const sharesCell = (a, b) => {
+          if (a.color !== b.color) return false;
+          for (const ca of a.cells) {
+            for (const cb of b.cells) {
+              if (ca.r === cb.r && ca.c === cb.c) return true;
+            }
+          }
+          return false;
+        };
+
+        for (let i = 0; i < allShapes.length; i++) {
+          if (visited[i]) continue;
+          const queue = [i];
+          visited[i] = true;
+          const group = [];
+          while (queue.length) {
+            const idx = queue.shift();
+            group.push(allShapes[idx]);
+            for (let j = 0; j < allShapes.length; j++) {
+              if (!visited[j] && sharesCell(allShapes[idx], allShapes[j])) {
+                visited[j] = true;
+                queue.push(j);
+              }
+            }
+          }
+
+          // 클러스터 내 고유 셀 집합 및 특수 블록 판정
+          const cellMap = new Map();
+          let maxH = 0, maxV = 0, hasSq = false;
+          for (const s of group) {
+            if (s.kind === "h") maxH = Math.max(maxH, s.len);
+            if (s.kind === "v") maxV = Math.max(maxV, s.len);
+            if (s.kind === "sq") hasSq = true;
+            for (const cell of s.cells) {
+              cellMap.set(`${cell.r},${cell.c}`, cell);
+            }
+          }
+
+          const cells = Array.from(cellMap.values());
+          let special = null;
+          if (maxH >= 5 || maxV >= 5) {
+            special = "lightball";
+          } else if (maxH >= 3 && maxV >= 3) {
+            special = "tnt";
+          } else if (maxH === 4) {
+            special = "rocket_h";
+          } else if (maxV === 4) {
+            special = "rocket_v";
+          } else if (hasSq) {
+            special = "propeller";
+          }
+
+          clusters.push({
+            color: group[0].color,
+            cells,
+            special
+          });
+        }
+
+        return clusters;
+      }
+
+      /* ------------------------------------------------------------
+         매치 클러스터 제거, 특수 블록 생성, 인접 장애물/보스 타격
+         ------------------------------------------------------------ */
+      async clearMatchClusters(clusters, preferredSpawnCells, combo, sid) {
+        sound.pop(combo);
+        if (combo >= 2) {
+          this.showFloatingText(
+            this.boardPx / 2,
+            this.boardPx * 0.42,
+            `${combo} 콤보!`,
+            "#fde047",
+            22 + Math.min(combo * 2, 10)
+          );
+        }
+
+        const spawnMap = new Map(); // "r,c" -> { special, color }
+        const matchedKeys = new Set();
+        const adjacentDamageSet = new Set(); // 일반 매치 인접 장애물 (1회당 1타격)
+        let bossHitCount = 0;
+
+        for (const cluster of clusters) {
+          let spawnCell = null;
+          if (cluster.special) {
+            // 플레이어가 방금 움직인 칸 우선 생성
+            for (const pref of preferredSpawnCells) {
+              if (cluster.cells.some((c) => c.r === pref.r && c.c === pref.c)) {
+                spawnCell = pref;
+                break;
+              }
+            }
+            if (!spawnCell) {
+              spawnCell = cluster.cells[Math.floor(cluster.cells.length / 2)];
+            }
+            spawnMap.set(`${spawnCell.r},${spawnCell.c}`, {
+              special: cluster.special,
+              color: cluster.color
+            });
+          }
+
+          let clusterTouchesBoss = false;
+          for (const cell of cluster.cells) {
+            const key = `${cell.r},${cell.c}`;
+            matchedKeys.add(key);
+
+            // 인접 4방향 검사 (나무 상자, 석재 상자, 보스)
+            const dirs = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+            for (const [dr, dc] of dirs) {
+              const nr = cell.r + dr;
+              const nc = cell.c + dc;
+              if (!this.isInBounds(nr, nc)) continue;
+              const adj = this.grid[nr][nc];
+              if (!adj) continue;
+              if (adj.kind === "crate" || adj.kind === "stone") {
+                adjacentDamageSet.add(`${nr},${nc}`);
+              } else if (adj.kind === "boss") {
+                clusterTouchesBoss = true;
+              }
+            }
+          }
+          if (clusterTouchesBoss) bossHitCount++;
+        }
+
+        // 팝/축소 애니메이션
+        const start = performance.now();
+        const dur = 150;
+        await new Promise((resolve) => {
+          const step = (now) => {
+            const p = Math.min(1, (now - start) / dur);
+            for (const key of matchedKeys) {
+              const [r, c] = key.split(",").map(Number);
+              const t = this.grid[r][c];
+              if (t && t.kind === "gem") {
+                t.scale = Math.max(0.05, 1 - p * 0.9);
+                t.alpha = Math.max(0, 1 - p);
+              }
+            }
+            if (p < 1) requestAnimationFrame(step);
+            else resolve();
+          };
+          requestAnimationFrame(step);
+        });
+        if (sid !== this.sessionId) return;
+
+        // 실제 타일 제거, 목표 카운트, 파티클, 얼음 제거
+        for (const key of matchedKeys) {
+          const [r, c] = key.split(",").map(Number);
+          const t = this.grid[r][c];
+          if (t && t.kind === "gem") {
+            this.score += 30 * combo;
+            this.spawnGemParticles(c, r, GEM_COLORS[t.color] || "#fde047", 7);
+            if (this.goals.some((g) => g.type === t.color && g.remaining > 0)) {
+              this.spawnGoalFlyer(c, r, t.color);
+              this.decrementGoal(t.color, 1);
+            }
+          }
+          // 바닥 얼음 타격
+          this.damageIce(r, c);
+
+          if (spawnMap.has(key)) {
+            const sp = spawnMap.get(key);
+            const newTile = this.createGemTile(
+              sp.special === "lightball" ? null : sp.color,
+              r, c, r, sp.special
+            );
+            newTile.scale = 0.25;
+            this.grid[r][c] = newTile;
+            sound.specialCreate();
+            this.spawnShockwave(c, r, "#fde047", this.cellSize * 1.15);
+            this.spawnGemParticles(c, r, "#fff3a6", 12);
+          } else {
+            this.grid[r][c] = null;
+          }
+        }
+
+        // 인접 장애물 타격
+        for (const key of adjacentDamageSet) {
+          const [r, c] = key.split(",").map(Number);
+          this.damageObstacle(r, c, 1);
+        }
+
+        // 인접 보스 타격
+        if (bossHitCount > 0 && this.boss && this.boss.hp > 0) {
+          this.damageBoss(bossHitCount, this.boss.r + 1, this.boss.c + 0.5);
+        }
+
+        // 생성된 특수 블록 팝인 애니메이션
+        if (spawnMap.size > 0) {
+          const popStart = performance.now();
+          await new Promise((resolve) => {
+            const step = (now) => {
+              const p = Math.min(1, (now - popStart) / 140);
+              const s = 0.25 + 0.75 * (1 + Math.sin(p * Math.PI) * 0.25) * p;
+              for (const key of spawnMap.keys()) {
+                const [r, c] = key.split(",").map(Number);
+                if (this.grid[r][c]) this.grid[r][c].scale = p >= 1 ? 1 : s;
+              }
+              if (p < 1) requestAnimationFrame(step);
+              else resolve();
+            };
+            requestAnimationFrame(step);
+          });
+        }
+      }
+
+      /* ------------------------------------------------------------
+         장애물 / 얼음 / 보스 피해 처리
+         ------------------------------------------------------------ */
+      damageIce(r, c) {
+        if (!this.isInBounds(r, c) || this.ice[r][c] <= 0) return false;
+        this.ice[r][c]--;
+        sound.obstacleHit("ice");
+        this.spawnGemParticles(c, r, "#bae6fd", 9);
+        this.score += 50;
+        if (this.ice[r][c] === 0) {
+          this.decrementGoal("ice", 1);
+        }
+        return true;
+      }
+
+      damageObstacle(r, c, dmg = 1) {
+        if (!this.isInBounds(r, c)) return false;
+        const t = this.grid[r][c];
+        if (!t || (t.kind !== "crate" && t.kind !== "stone")) return false;
+        t.hp -= dmg;
+        t.hitFlash = 1;
+        sound.obstacleHit(t.kind);
+        this.spawnGemParticles(c, r, t.kind === "crate" ? "#d9944e" : "#94a3b8", 10);
+        this.score += 60;
+
+        if (t.hp <= 0) {
+          const kind = t.kind;
+          this.grid[r][c] = null;
+          this.spawnGemParticles(c, r, kind === "crate" ? "#f59e0b" : "#cbd5e1", 16);
+          this.decrementGoal(kind, 1);
+        }
+        return true;
+      }
+
+      damageBoss(dmg, hitR = 1, hitC = 3.5) {
+        if (!this.boss || this.boss.hp <= 0) return;
+        const actual = Math.min(this.boss.hp, dmg);
+        this.boss.hp -= actual;
+        this.boss.hitFlash = 1;
+        sound.obstacleHit("boss");
+        this.triggerShake(7, 0.25);
+
+        const bx = (this.boss.c + this.boss.w / 2) * this.cellSize;
+        const by = (this.boss.r + this.boss.h / 2) * this.cellSize;
+        this.spawnGemParticles(this.boss.c + 0.5, this.boss.r + 0.5, "#f43f5e", 16);
+        this.showFloatingText(bx, by - 10, `-${actual} HP!`, "#ff758f", 20);
+        this.score += actual * 120;
+        this.decrementGoal("boss", actual);
+
+        if (this.boss.hp <= 0) {
+          // 보스 격파 대폭발!
+          sound.tnt();
+          this.triggerShake(13, 0.5);
+          this.spawnShockwave(this.boss.c + 0.5, this.boss.r + 0.5, "#f43f5e", this.cellSize * 4);
+          this.spawnGemParticles(this.boss.c + 0.5, this.boss.r + 0.5, "#fde047", 45);
+          this.showBanner(`💥 ${this.boss.name} 파괴!`, 1400);
+          for (let r = this.boss.r; r < this.boss.r + this.boss.h; r++) {
+            for (let c = this.boss.c; c < this.boss.c + this.boss.w; c++) {
+              if (this.grid[r][c] && this.grid[r][c].kind === "boss") {
+                this.grid[r][c] = null;
+              }
+            }
+          }
+        }
+      }
+
+      /* ------------------------------------------------------------
+         특수 블록 단독 발동 및 모든 특수 조합(Combo) 완벽 구현
+         ------------------------------------------------------------ */
+      async triggerSpecialAt(r, c, sid) {
+        const tile = this.grid[r][c];
+        if (!tile || tile.kind !== "gem" || !tile.special) return;
+        const sp = tile.special;
+        this.grid[r][c] = null;
+        this.damageIce(r, c);
+        this.score += 120;
+
+        if (sp === "rocket_h" || sp === "rocket_v") {
+          sound.rocket();
+          this.triggerShake(5, 0.18);
+          this.spawnBeam(r, c, sp === "rocket_h" ? "h" : "v", "#60a5fa");
+          const targets = [];
+          if (sp === "rocket_h") {
+            for (let col = 0; col < GRID_SIZE; col++) targets.push([r, col]);
+          } else {
+            for (let row = 0; row < GRID_SIZE; row++) targets.push([row, c]);
+          }
+          await this.applySpecialAreaHit(targets, sid, 2);
+
+        } else if (sp === "tnt") {
+          sound.tnt();
+          this.triggerShake(10, 0.3);
+          this.spawnShockwave(c, r, "#fb923c", this.cellSize * 2.8);
+          this.spawnGemParticles(c, r, "#f97316", 28);
+          const targets = [];
+          for (let dr = -2; dr <= 2; dr++) {
+            for (let dc = -2; dc <= 2; dc++) {
+              if (this.isInBounds(r + dr, c + dc)) targets.push([r + dr, c + dc]);
+            }
+          }
+          await this.applySpecialAreaHit(targets, sid, 3);
+
+        } else if (sp === "propeller") {
+          await this.launchPropeller(r, c, null, sid);
+
+        } else if (sp === "lightball") {
+          const color = this.findMostCommonGemColor();
+          await this.triggerLightBallColor(r, c, color, sid, true);
+        }
+      }
+
+      /** 특수 블록 + 특수 블록 조합 처리 */
+      async triggerSpecialCombo(rA, cA, tileA, rB, cB, tileB, sid) {
+        const sA = tileA.special;
+        const sB = tileB.special;
+        const isRocket = (s) => s === "rocket_h" || s === "rocket_v";
+        const pair = [sA, sB];
+        const has = (fn) => pair.some(fn);
+
+        // 두 특수 블록 먼저 보드에서 제거
+        this.grid[rA][cA] = null;
+        this.grid[rB][cB] = null;
+        this.damageIce(rA, cA);
+        this.damageIce(rB, cB);
+        this.score += 300;
+
+        // 1. 라이트 볼 + 라이트 볼: 보드 전체 클리어 & 모든 장애물 1타격 (보스 3타격)
+        if (sA === "lightball" && sB === "lightball") {
+          this.showBanner("🌈 슈퍼 노바! 보드 전체 클리어!", 1300);
+          sound.lightball();
+          sound.tnt();
+          this.triggerShake(14, 0.55);
+          this.spawnShockwave(cA, rA, "#ffffff", this.boardPx * 1.1);
+          this.spawnShockwave(cA, rA, "#f472b6", this.boardPx * 0.85);
+
+          const allTargets = [];
+          for (let r = 0; r < GRID_SIZE; r++) {
+            for (let c = 0; c < GRID_SIZE; c++) {
+              allTargets.push([r, c]);
+            }
+          }
+          await this.sleep(160);
+          if (sid !== this.sessionId) return;
+          await this.applySpecialAreaHit(allTargets, sid, 3);
+          return;
+        }
+
+        // 2. 라이트 볼 + 로켓 / TNT / 프로펠러
+        if (sA === "lightball" || sB === "lightball") {
+          const other = sA === "lightball" ? sB : sA;
+          const label = isRocket(other) ? "⚡ 라이트 볼 + 로켓!"
+            : other === "tnt" ? "⚡ 라이트 볼 + TNT!"
+            : "⚡ 라이트 볼 + 프로펠러!";
+          this.showBanner(label, 1200);
+          sound.lightball();
+          this.triggerShake(8, 0.3);
+
+          const targetColor = this.findMostCommonGemColor();
+          const candidates = [];
+          for (let r = 0; r < GRID_SIZE; r++) {
+            for (let c = 0; c < GRID_SIZE; c++) {
+              if (this.isNormalGem(r, c) && this.grid[r][c].color === targetColor) {
+                candidates.push({ r, c });
+              }
+            }
+          }
+
+          // 번개로 해당 색상 보석을 전부 특수 블록으로 변환
+          const originX = (cA + 0.5) * this.cellSize;
+          const originY = (rA + 0.5) * this.cellSize;
+          for (let i = 0; i < candidates.length; i++) {
+            const { r, c } = candidates[i];
+            this.spawnLightning(originX, originY, (c + 0.5) * this.cellSize, (r + 0.5) * this.cellSize, "#fde047");
+            const converted = isRocket(other)
+              ? (i % 2 === 0 ? "rocket_h" : "rocket_v")
+              : other;
+            this.grid[r][c].special = converted;
+            this.spawnGemParticles(c, r, "#fef08a", 6);
+            await this.sleep(45);
+            if (sid !== this.sessionId) return;
+          }
+
+          await this.sleep(180);
+          if (sid !== this.sessionId) return;
+
+          // 변환된 특수 블록 순차 연쇄 폭발!
+          for (const { r, c } of candidates) {
+            if (this.grid[r][c] && this.grid[r][c].special) {
+              await this.triggerSpecialAt(r, c, sid);
+              if (sid !== this.sessionId) return;
+              await this.sleep(70);
+              if (sid !== this.sessionId) return;
+            }
+          }
+          return;
+        }
+
+        // 3. 로켓 + 로켓: 십자(가로+세로 1줄씩) 전체 타격
+        if (isRocket(sA) && isRocket(sB)) {
+          this.showBanner("🚀 십자 로켓 콤보!", 1000);
+          sound.rocket();
+          this.triggerShake(8, 0.28);
+          this.spawnBeam(rA, cA, "h", "#38bdf8");
+          this.spawnBeam(rA, cA, "v", "#38bdf8");
+          const targets = [];
+          for (let i = 0; i < GRID_SIZE; i++) {
+            targets.push([rA, i]);
+            if (i !== rA) targets.push([i, cA]);
+          }
+          await this.applySpecialAreaHit(targets, sid, 2);
+          return;
+        }
+
+        // 4. 로켓 + TNT: 초대형 3줄 가로+세로 십자 폭파
+        if ((isRocket(sA) && sB === "tnt") || (sA === "tnt" && isRocket(sB))) {
+          this.showBanner("💥 초대형 3줄 십자 폭파!", 1200);
+          sound.rocket();
+          sound.tnt();
+          this.triggerShake(13, 0.42);
+          for (let d = -1; d <= 1; d++) {
+            if (this.isInBounds(rA + d, cA)) this.spawnBeam(rA + d, cA, "h", "#fb923c");
+            if (this.isInBounds(rA, cA + d)) this.spawnBeam(rA, cA + d, "v", "#fb923c");
+          }
+          this.spawnShockwave(cA, rA, "#f97316", this.cellSize * 3.5);
+
+          const set = new Set();
+          const targets = [];
+          for (let d = -1; d <= 1; d++) {
+            if (rA + d >= 0 && rA + d < GRID_SIZE) {
+              for (let col = 0; col < GRID_SIZE; col++) {
+                const k = `${rA + d},${col}`;
+                if (!set.has(k)) { set.add(k); targets.push([rA + d, col]); }
+              }
+            }
+            if (cA + d >= 0 && cA + d < GRID_SIZE) {
+              for (let row = 0; row < GRID_SIZE; row++) {
+                const k = `${row},${cA + d}`;
+                if (!set.has(k)) { set.add(k); targets.push([row, cA + d]); }
+              }
+            }
+          }
+          await this.applySpecialAreaHit(targets, sid, 4);
+          return;
+        }
+
+        // 5. TNT + TNT: 7x7 초대형 폭발
+        if (sA === "tnt" && sB === "tnt") {
+          this.showBanner("🔥 7×7 메가 TNT 폭발!", 1200);
+          sound.tnt();
+          this.triggerShake(15, 0.48);
+          this.spawnShockwave(cA, rA, "#ef4444", this.cellSize * 4.5);
+          this.spawnShockwave(cA, rA, "#fde047", this.cellSize * 3.2);
+          this.spawnGemParticles(cA, rA, "#f97316", 45);
+          const targets = [];
+          for (let dr = -3; dr <= 3; dr++) {
+            for (let dc = -3; dc <= 3; dc++) {
+              if (this.isInBounds(rA + dr, cA + dc)) targets.push([rA + dr, cA + dc]);
+            }
+          }
+          await this.applySpecialAreaHit(targets, sid, 5);
+          return;
+        }
+
+        // 6. 프로펠러 + 로켓 / TNT / 프로펠러
+        if (has((s) => s === "propeller")) {
+          if (sA === "propeller" && sB === "propeller") {
+            this.showBanner("🚁 트리플 프로펠러 출격!", 1100);
+            await Promise.all([
+              this.launchPropeller(rA, cA, null, sid, 0),
+              this.launchPropeller(rA, cA, null, sid, 1),
+              this.launchPropeller(rB, cB, null, sid, 2)
+            ]);
+          } else {
+            const payload = sA === "propeller" ? sB : sA;
+            const label = payload === "tnt" ? "🚁 프로펠러 + TNT 폭격!" : "🚁 프로펠러 + 로켓 폭격!";
+            this.showBanner(label, 1100);
+            await this.launchPropeller(rA, cA, payload, sid);
+          }
+        }
+      }
+
+      /** 라이트 볼 + 특정 색상 번개 제거 */
+      async triggerLightBallColor(r, c, color, sid, alreadyCleared = false) {
+        if (!alreadyCleared) {
+          this.grid[r][c] = null;
+          this.damageIce(r, c);
+        }
+        sound.lightball();
+        this.triggerShake(7, 0.3);
+        this.spawnShockwave(c, r, "#e879f9", this.cellSize * 2.2);
+
+        const targets = [];
+        for (let row = 0; row < GRID_SIZE; row++) {
+          for (let col = 0; col < GRID_SIZE; col++) {
+            if (this.isNormalGem(row, col) && this.grid[row][col].color === color) {
+              targets.push([row, col]);
+            }
+          }
+        }
+
+        const ox = (c + 0.5) * this.cellSize;
+        const oy = (r + 0.5) * this.cellSize;
+        for (const [tr, tc] of targets) {
+          this.spawnLightning(ox, oy, (tc + 0.5) * this.cellSize, (tr + 0.5) * this.cellSize, GEM_COLORS[color] || "#fde047");
+        }
+
+        await this.sleep(190);
+        if (sid !== this.sessionId) return;
+
+        for (const [tr, tc] of targets) {
+          await this.hitCellFromSpecial(tr, tc, sid, "lightball");
+          if (sid !== this.sessionId) return;
+        }
+      }
+
+      /** 프로펠러 발동: 주변 십자 4칸 제거 후 목표물을 자동 추적 비행 타격! */
+      async launchPropeller(r, c, payloadSpecial, sid, targetOffset = 0) {
+        sound.propeller();
+        // 1. 이륙 시 주변 십자 4칸 제거
+        const cross = [[-1, 0], [1, 0], [0, -1], [0, 1]]
+          .map(([dr, dc]) => [r + dr, c + dc])
+          .filter(([nr, nc]) => this.isInBounds(nr, nc));
+        await this.applySpecialAreaHit(cross, sid, 1);
+        if (sid !== this.sessionId) return;
+
+        // 2. 스테이지 목표물 우선순위 자동 탐색
+        const target = this.pickBestPropellerTarget(r, c, targetOffset);
+        if (!target) return;
+
+        // 3. 베지어 곡선 비행 애니메이션
+        const startX = (c + 0.5) * this.cellSize;
+        const startY = (r + 0.5) * this.cellSize;
+        const endX = (target.c + 0.5) * this.cellSize;
+        const endY = (target.r + 0.5) * this.cellSize;
+        const ctrlX = (startX + endX) / 2 + (Math.random() - 0.5) * this.cellSize * 2.5;
+        const ctrlY = Math.min(startY, endY) - this.cellSize * 1.4;
+
+        const flyer = {
+          kind: "propeller",
+          payload: payloadSpecial,
+          sx: startX, sy: startY,
+          cx: ctrlX, cy: ctrlY,
+          ex: endX, ey: endY,
+          t: 0, dur: 0.48
+        };
+        this.flyers.push(flyer);
+        await this.sleep(480);
+        if (sid !== this.sessionId) return;
+
+        // 4. 착탄 시 타격 또는 탑재 특수 블록 발동!
+        this.spawnShockwave(target.c, target.r, "#38bdf8", this.cellSize * 1.4);
+
+        if (payloadSpecial === "tnt") {
+          sound.tnt();
+          this.triggerShake(10, 0.32);
+          this.spawnShockwave(target.c, target.r, "#fb923c", this.cellSize * 2.8);
+          const area = [];
+          for (let dr = -2; dr <= 2; dr++) {
+            for (let dc = -2; dc <= 2; dc++) {
+              if (this.isInBounds(target.r + dr, target.c + dc)) area.push([target.r + dr, target.c + dc]);
+            }
+          }
+          await this.applySpecialAreaHit(area, sid, 4);
+        } else if (payloadSpecial === "rocket_h" || payloadSpecial === "rocket_v") {
+          sound.rocket();
+          this.triggerShake(6, 0.22);
+          const dir = payloadSpecial === "rocket_h" ? "h" : "v";
+          this.spawnBeam(target.r, target.c, dir, "#60a5fa");
+          const area = [];
+          if (dir === "h") {
+            for (let col = 0; col < GRID_SIZE; col++) area.push([target.r, col]);
+          } else {
+            for (let row = 0; row < GRID_SIZE; row++) area.push([row, target.c]);
+          }
+          await this.applySpecialAreaHit(area, sid, 3);
+        } else {
+          // 기본 프로펠러 착탄
+          const cellObj = this.grid[target.r][target.c];
+          if (cellObj && cellObj.kind === "boss") {
+            this.damageBoss(2, target.r, target.c);
+          } else {
+            await this.hitCellFromSpecial(target.r, target.c, sid, "propeller");
+          }
+        }
+      }
+
+      /** 프로펠러가 자동으로 찾아갈 최적의 목표물 칸 선정 */
+      pickBestPropellerTarget(fromR, fromC, offset = 0) {
+        const candidates = [];
+        const needGoal = (type) => this.goals.some((g) => g.type === type && g.remaining > 0);
+
+        for (let r = 0; r < GRID_SIZE; r++) {
+          for (let c = 0; c < GRID_SIZE; c++) {
+            if (r === fromR && c === fromC) continue;
+            const t = this.grid[r][c];
+            let prio = 0;
+            if (t && t.kind === "boss" && this.boss && this.boss.hp > 0) prio = 100;
+            else if (t && t.kind === "stone" && needGoal("stone")) prio = 90;
+            else if (t && t.kind === "crate" && needGoal("crate")) prio = 85;
+            else if (this.ice[r][c] > 0 && needGoal("ice")) prio = 80;
+            else if (t && t.kind === "gem" && !t.special && needGoal(t.color)) prio = 70;
+            else if (t && (t.kind === "crate" || t.kind === "stone")) prio = 60;
+            else if (this.ice[r][c] > 0) prio = 50;
+            else if (t && t.kind === "gem") prio = 10;
+
+            if (prio > 0) {
+              candidates.push({ r, c, prio: prio + Math.random() * 4 });
+            }
+          }
+        }
+        if (candidates.length === 0) return null;
+        candidates.sort((a, b) => b.prio - a.prio);
+        return candidates[Math.min(offset, candidates.length - 1)];
+      }
+
+      /** 영역 타격 (보스 중복 타격 방지 + 연쇄 특수 블록 기폭) */
+      async applySpecialAreaHit(coordList, sid, bossDmg = 2) {
+        let hitBoss = false;
+        const chainedSpecials = [];
+
+        for (const [r, c] of coordList) {
+          if (!this.isInBounds(r, c)) continue;
+          const t = this.grid[r][c];
+          if (t && t.kind === "boss") {
+            hitBoss = true;
+            continue;
+          }
+          if (t && t.kind === "gem" && t.special) {
+            chainedSpecials.push([r, c]);
+            continue;
+          }
+          await this.hitCellFromSpecial(r, c, sid, "area");
+          if (sid !== this.sessionId) return;
+        }
+
+        if (hitBoss && this.boss && this.boss.hp > 0) {
+          this.damageBoss(bossDmg, this.boss.r + 1, this.boss.c + 0.5);
+        }
+
+        // 영역에 휘말린 다른 특수 블록 연쇄 폭발!
+        for (const [sr, sc] of chainedSpecials) {
+          if (this.grid[sr][sc] && this.grid[sr][sc].special) {
+            await this.sleep(65);
+            if (sid !== this.sessionId) return;
+            await this.triggerSpecialAt(sr, sc, sid);
+            if (sid !== this.sessionId) return;
+          }
+        }
+      }
+
+      async hitCellFromSpecial(r, c, sid, source) {
+        if (!this.isInBounds(r, c)) return;
+        const t = this.grid[r][c];
+
+        // 바닥 얼음 타격
+        this.damageIce(r, c);
+
+        if (!t) return;
+        if (t.kind === "boss") {
+          this.damageBoss(2, r, c);
+          return;
+        }
+        if (t.kind === "crate" || t.kind === "stone") {
+          this.damageObstacle(r, c, 1);
+          return;
+        }
+        if (t.kind === "gem") {
+          if (t.special) {
+            await this.triggerSpecialAt(r, c, sid);
+            return;
+          }
+          this.score += 40;
+          this.spawnGemParticles(c, r, GEM_COLORS[t.color] || "#fde047", 7);
+          if (this.goals.some((g) => g.type === t.color && g.remaining > 0)) {
+            this.spawnGoalFlyer(c, r, t.color);
+            this.decrementGoal(t.color, 1);
+          }
+          this.grid[r][c] = null;
+        }
+      }
+
+      findMostCommonGemColor() {
+        const counts = {};
+        for (const t of GEM_TYPES) counts[t] = 0;
+        for (let r = 0; r < GRID_SIZE; r++) {
+          for (let c = 0; c < GRID_SIZE; c++) {
+            if (this.isNormalGem(r, c)) counts[this.grid[r][c].color]++;
+          }
+        }
+        let best = GEM_TYPES[0];
+        for (const t of GEM_TYPES) {
+          if (counts[t] > counts[best]) best = t;
+        }
+        return best;
+      }
+
+      /* ------------------------------------------------------------
+         중력 낙하 (장애물 우회 대각선 슬라이드 + 스포너) & 연쇄 콤보
+         ------------------------------------------------------------ */
+      async resolveGravityAndCascades(sid, startingCombo = 1) {
+        let combo = startingCombo;
+        while (true) {
+          if (sid !== this.sessionId) return;
+          const moved = this.applyGravityStepAndSpawn();
+          if (moved) {
+            await this.animateFalling(210);
+            if (sid !== this.sessionId) return;
+          }
+
+          const matches = this.findAllMatches();
+          if (matches.length === 0) break;
+
+          await this.clearMatchClusters(matches, [], combo, sid);
+          if (sid !== this.sessionId) return;
+          combo++;
+        }
+      }
+
+      /**
+       * 빈 칸을 위에서 아래로 채우고, 보스/상자 아래가 막혀있어도
+       * 대각선 슬라이드 및 보스 하단 포털 스폰으로 보드가 항상 100% 차도록 처리
+       */
+      applyGravityStepAndSpawn() {
+        let anyMoved = false;
+
+        // 1. 수직 중력 낙하 (열별 처리)
+        for (let c = 0; c < GRID_SIZE; c++) {
+          for (let r = GRID_SIZE - 1; r >= 0; r--) {
+            if (this.grid[r][c] !== null) continue;
+            // 위쪽에서 가장 가까운 낙하 가능한 보석 찾기 (장애물/보스는 통과 불가)
+            let srcR = -1;
+            for (let k = r - 1; k >= 0; k--) {
+              const above = this.grid[k][c];
+              if (!above) continue;
+              if (above.kind === "gem") {
+                srcR = k;
+                break;
+              } else {
+                // crate, stone, boss가 막고 있음
+                break;
+              }
+            }
+            if (srcR !== -1) {
+              const tile = this.grid[srcR][c];
+              this.grid[r][c] = tile;
+              this.grid[srcR][c] = null;
+              tile.r = r;
+              tile.c = c;
+              anyMoved = true;
+            }
+          }
+        }
+
+        // 2. 상단에서 새 보석 생성 (열 맨 위부터 첫 장애물 직전까지)
+        for (let c = 0; c < GRID_SIZE; c++) {
+          let spawnOffset = 1;
+          for (let r = 0; r < GRID_SIZE; r++) {
+            const cell = this.grid[r][c];
+            if (cell && cell.kind !== "gem") break; // 장애물/보스 도달 시 중단
+            if (cell === null) {
+              const color = GEM_TYPES[Math.floor(Math.random() * GEM_TYPES.length)];
+              this.grid[r][c] = this.createGemTile(color, r, c, -spawnOffset * 0.9);
+              spawnOffset++;
+              anyMoved = true;
+            }
+          }
+        }
+
+        // 3. 장애물/보스 아래쪽에 남은 빈 칸 채우기 (대각선 슬라이드 후 보스/상자 하단 리필)
+        let changed = true;
+        let guard = 0;
+        while (changed && guard < 16) {
+          changed = false;
+          guard++;
+          for (let r = GRID_SIZE - 1; r >= 0; r--) {
+            for (let c = 0; c < GRID_SIZE; c++) {
+              if (this.grid[r][c] !== null) continue;
+              // 먼저 바로 위가 gem이면 떨어뜨림
+              if (r > 0 && this.isGem(r - 1, c)) {
+                const t = this.grid[r - 1][c];
+                this.grid[r][c] = t;
+                this.grid[r - 1][c] = null;
+                t.r = r; t.c = c;
+                changed = true; anyMoved = true;
+                continue;
+              }
+              // 대각선 좌/우 상단에서 슬라이드
+              const diagCols = Math.random() < 0.5 ? [c - 1, c + 1] : [c + 1, c - 1];
+              let pulled = false;
+              for (const dc of diagCols) {
+                if (r > 0 && this.isGem(r - 1, dc)) {
+                  const t = this.grid[r - 1][dc];
+                  this.grid[r][c] = t;
+                  this.grid[r - 1][dc] = null;
+                  t.r = r; t.c = c;
+                  changed = true; anyMoved = true; pulled = true;
+                  break;
+                }
+              }
+              if (pulled) continue;
+            }
+          }
+          // 대각선 이동으로 생긴 상단 빈 칸 즉시 보충
+          for (let c = 0; c < GRID_SIZE; c++) {
+            let spawnOffset = 1;
+            for (let r = 0; r < GRID_SIZE; r++) {
+              if (this.grid[r][c] && this.grid[r][c].kind !== "gem") break;
+              if (this.grid[r][c] === null) {
+                const color = GEM_TYPES[Math.floor(Math.random() * GEM_TYPES.length)];
+                this.grid[r][c] = this.createGemTile(color, r, c, -spawnOffset * 0.9);
+                spawnOffset++;
+                changed = true; anyMoved = true;
+              }
+            }
+          }
+        }
+
+        // 4. 완전히 밀폐된 장애물/보스 바로 아래 칸은 마법 리필로 빈 공간 0 보장
+        for (let r = 0; r < GRID_SIZE; r++) {
+          for (let c = 0; c < GRID_SIZE; c++) {
+            if (this.grid[r][c] === null) {
+              const color = GEM_TYPES[Math.floor(Math.random() * GEM_TYPES.length)];
+              this.grid[r][c] = this.createGemTile(color, r, c, r - 0.6);
+              anyMoved = true;
+            }
+          }
+        }
+
+        return anyMoved;
+      }
+
+      animateFalling(durMs) {
+        const movers = [];
+        for (let r = 0; r < GRID_SIZE; r++) {
+          for (let c = 0; c < GRID_SIZE; c++) {
+            const t = this.grid[r][c];
+            if (t && t.kind === "gem" && (Math.abs(t.x - c) > 0.01 || Math.abs(t.y - r) > 0.01)) {
+              movers.push({ t, sx: t.x, sy: t.y, ex: c, ey: r });
+            }
+          }
+        }
+        if (movers.length === 0) return Promise.resolve();
+
+        const start = performance.now();
+        return new Promise((resolve) => {
+          const step = (now) => {
+            const p = Math.min(1, (now - start) / durMs);
+            // 부드러운 착지 바운스 이징
+            const ease = p < 0.78
+              ? Math.pow(p / 0.78, 2)
+              : 1 - Math.sin(((p - 0.78) / 0.22) * Math.PI) * 0.08;
+            for (const m of movers) {
+              m.t.x = m.sx + (m.ex - m.sx) * Math.min(1, p * 1.15);
+              m.t.y = m.sy + (m.ey - m.sy) * (p >= 1 ? 1 : ease);
+            }
+            if (p < 1) requestAnimationFrame(step);
+            else {
+              for (const m of movers) { m.t.x = m.ex; m.t.y = m.ey; }
+              resolve();
+            }
+          };
+          requestAnimationFrame(step);
+        });
+      }
+
+      /* ------------------------------------------------------------
+         턴 종료 후 승패 판정, 자동 섞기, 보너스 피날레
+         ------------------------------------------------------------ */
+      async afterTurnSettled(sid) {
+        if (sid !== this.sessionId) return;
+
+        // 1. 승리 조건 달성 확인
+        if (this.areAllGoalsComplete()) {
+          await this.runVictoryFinale(sid);
+          return;
+        }
+
+        // 2. 패배 조건 (이동 횟수 0)
+        if (this.movesLeft <= 0) {
+          this.state = "MODAL";
+          sound.lose();
+          this.openResultModal(false, 0, 0);
+          return;
+        }
+
+        // 3. 가능한 수 체크 → 없으면 자동 보드 섞기!
+        if (this.findAllValidMoves().length === 0) {
+          this.showToast("가능한 수가 없어 보드를 섞습니다!", 1800);
+          await this.performBoardShuffle(sid);
+          if (sid !== this.sessionId) return;
+        }
+
+        this.state = "IDLE";
+        this.resetIdleTimer();
+      }
+
+      /** 스테이지 클리어 보너스 피날레: 남은 이동 횟수 → 보너스 로켓/TNT 변환 후 연쇄 폭발! */
+      async runVictoryFinale(sid) {
+        this.state = "FINALE";
+        sound.win();
+        this.showBanner("🎉 스테이지 클리어! 보너스 피날레!", 1400);
+        await this.sleep(800);
+        if (sid !== this.sessionId) return;
+
+        const initialLeft = this.movesLeft;
+        const convertedCoords = [];
+
+        // 남은 이동 횟수를 보드 위 무작위 보석에 로켓/TNT로 변환 (최대 10개 연출, 나머지는 즉시 코인 환산)
+        const maxVisual = Math.min(this.movesLeft, 8);
+        for (let i = 0; i < maxVisual; i++) {
+          const normals = [];
+          for (let r = 0; r < GRID_SIZE; r++) {
+            for (let c = 0; c < GRID_SIZE; c++) {
+              if (this.isNormalGem(r, c)) normals.push({ r, c });
+            }
+          }
+          if (normals.length === 0) break;
+          const pick = normals[Math.floor(Math.random() * normals.length)];
+          this.movesLeft--;
+          this.updateMovesUI();
+
+          const spType = i % 3 === 2 ? "tnt" : (i % 2 === 0 ? "rocket_h" : "rocket_v");
+          this.grid[pick.r][pick.c].special = spType;
+          this.score += 200;
+          sound.specialCreate();
+          this.spawnShockwave(pick.c, pick.r, "#fde047", this.cellSize * 1.2);
+          convertedCoords.push(pick);
+          await this.sleep(120);
+          if (sid !== this.sessionId) return;
+        }
+
+        // 남은 이동 횟수가 8보다 많았으면 즉시 보너스 점수 반영
+        if (this.movesLeft > 0) {
+          this.score += this.movesLeft * 250;
+          this.movesLeft = 0;
+          this.updateMovesUI();
+        }
+
+        // 변환된 보너스 특수 블록을 신나게 폭파!
+        for (const pos of convertedCoords) {
+          if (this.grid[pos.r][pos.c] && this.grid[pos.r][pos.c].special) {
+            await this.triggerSpecialAt(pos.r, pos.c, sid);
+            if (sid !== this.sessionId) return;
+            await this.sleep(120);
+            if (sid !== this.sessionId) return;
+          }
+        }
+        await this.resolveGravityAndCascades(sid, 1);
+        if (sid !== this.sessionId) return;
+
+        // 별점(1~3) 및 보상 코인 계산 + localStorage 저장
+        const cfg = STAGES[this.currentStageIdx];
+        const stars = initialLeft >= 8 ? 3 : initialLeft >= 4 ? 2 : 1;
+        const rewardCoins = 50 + stars * 25 + initialLeft * 5;
+
+        this.save.coins += rewardCoins;
+        this.save.cleared[cfg.id] = true;
+        this.save.stars[cfg.id] = Math.max(this.save.stars[cfg.id] || 0, stars);
+        persistSaveData(this.save);
+        this.updateGlobalProgressUI();
+
+        this.state = "MODAL";
+        this.openResultModal(true, stars, rewardCoins);
+      }
+
+      /* ------------------------------------------------------------
+         가능한 수 탐색 (힌트 & 자동 셔플 판정)
+         ------------------------------------------------------------ */
+      findAllValidMoves() {
+        const moves = [];
+
+        // 특수 블록이 하나라도 있으면 단독 탭 또는 스왑 가능
+        for (let r = 0; r < GRID_SIZE; r++) {
+          for (let c = 0; c < GRID_SIZE; c++) {
+            if (this.isSpecial(r, c)) {
+              moves.push({ cells: [{ r, c }], priority: 50 });
+              // 인접 특수 블록 콤보면 최우선 힌트
+              const dirs = [[0, 1], [1, 0]];
+              for (const [dr, dc] of dirs) {
+                if (this.isSpecial(r + dr, c + dc)) {
+                  moves.push({ cells: [{ r, c }, { r: r + dr, c: c + dc }], priority: 100 });
+                }
+              }
+            }
+          }
+        }
+
+        // 인접 일반 보석 스왑 시뮬레이션
+        for (let r = 0; r < GRID_SIZE; r++) {
+          for (let c = 0; c < GRID_SIZE; c++) {
+            if (!this.isNormalGem(r, c)) continue;
+            const dirs = [[0, 1], [1, 0]];
+            for (const [dr, dc] of dirs) {
+              const nr = r + dr, nc = c + dc;
+              if (!this.isNormalGem(nr, nc)) continue;
+              if (this.grid[r][c].color === this.grid[nr][nc].color) continue;
+
+              // 임시 교환
+              const tmp = this.grid[r][c];
+              this.grid[r][c] = this.grid[nr][nc];
+              this.grid[nr][nc] = tmp;
+
+              const matches = this.findAllMatches();
+
+              // 원복
+              this.grid[nr][nc] = this.grid[r][c];
+              this.grid[r][c] = tmp;
+
+              if (matches.length > 0) {
+                const hasSpecial = matches.some((m) => m.special);
+                moves.push({
+                  cells: [{ r, c }, { r: nr, c: nc }],
+                  priority: hasSpecial ? 80 : 20 + matches[0].cells.length
+                });
+              }
+            }
+          }
+        }
+
+        moves.sort((a, b) => b.priority - a.priority);
+        return moves;
+      }
+
+      shuffleNormalGemsInstant() {
+        const coords = [];
+        const colors = [];
+        for (let r = 0; r < GRID_SIZE; r++) {
+          for (let c = 0; c < GRID_SIZE; c++) {
+            if (this.isNormalGem(r, c)) {
+              coords.push([r, c]);
+              colors.push(this.grid[r][c].color);
+            }
+          }
+        }
+        if (coords.length < 3) return;
+
+        for (let attempt = 0; attempt < 30; attempt++) {
+          for (let i = colors.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [colors[i], colors[j]] = [colors[j], colors[i]];
+          }
+          for (let i = 0; i < coords.length; i++) {
+            const [r, c] = coords[i];
+            this.grid[r][c].color = colors[i];
+          }
+          if (this.findAllMatches().length === 0 && this.findAllValidMoves().length > 0) {
+            return;
+          }
+        }
+        // 최후 보장: 인접 3개 동일 색상 근처에 배치하여 최소 1수 확보
+        for (let r = 0; r < GRID_SIZE; r++) {
+          for (let c = 0; c < GRID_SIZE - 2; c++) {
+            if (this.isNormalGem(r, c) && this.isNormalGem(r, c + 1) && this.isNormalGem(r, c + 2)) {
+              if (r + 1 < GRID_SIZE && this.isNormalGem(r + 1, c + 2)) {
+                const col = this.grid[r][c].color;
+                this.grid[r][c + 1].color = col;
+                this.grid[r + 1][c + 2].color = col;
+                return;
+              }
+            }
+          }
+        }
+      }
+
+      async performBoardShuffle(sid) {
+        sound.shuffle();
+        // 축소 → 셔플 → 복원 연출
+        const shrinkStart = performance.now();
+        await new Promise((resolve) => {
+          const step = (now) => {
+            const p = Math.min(1, (now - shrinkStart) / 170);
+            for (let r = 0; r < GRID_SIZE; r++) {
+              for (let c = 0; c < GRID_SIZE; c++) {
+                if (this.isNormalGem(r, c)) this.grid[r][c].scale = 1 - p * 0.7;
+              }
+            }
+            if (p < 1) requestAnimationFrame(step);
+            else resolve();
+          };
+          requestAnimationFrame(step);
+        });
+        if (sid !== this.sessionId) return;
+
+        this.shuffleNormalGemsInstant();
+
+        const growStart = performance.now();
+        await new Promise((resolve) => {
+          const step = (now) => {
+            const p = Math.min(1, (now - growStart) / 180);
+            for (let r = 0; r < GRID_SIZE; r++) {
+              for (let c = 0; c < GRID_SIZE; c++) {
+                if (this.isNormalGem(r, c)) this.grid[r][c].scale = 0.3 + p * 0.7;
+              }
+            }
+            if (p < 1) requestAnimationFrame(step);
+            else resolve();
+          };
+          requestAnimationFrame(step);
+        });
+      }
+
+      resetIdleTimer() {
+        this.lastActivityTime = performance.now();
+        this.hintCells = null;
+      }
+
+      /* ------------------------------------------------------------
+         모달 (스테이지 선택 / 승리·패배)
+         ------------------------------------------------------------ */
+      openStageModal() {
+        const pct = getRestorationPercent(this.save);
+        this.els.modalRestorePct.textContent = pct + "%";
+        this.els.modalRestoreBar.style.width = pct + "%";
+
+        const list = this.els.stageList;
+        list.innerHTML = "";
+        STAGES.forEach((s, idx) => {
+          const card = document.createElement("div");
+          card.className = "stage-card"
+            + (idx === this.currentStageIdx ? " current" : "")
+            + (s.isBoss ? " boss" : "");
+
+          const earnedStars = this.save.stars[s.id] || 0;
+          const starsStr = "⭐".repeat(earnedStars) + "☆".repeat(3 - earnedStars);
+          const badge = s.isBoss
+            ? `<span class="sc-badge boss-tag">BOSS</span>`
+            : (this.save.cleared[s.id] ? `<span class="sc-badge">클리어</span>` : `<span class="sc-badge">도전</span>`);
+
+          card.innerHTML = `
+            <div class="sc-left">
+              <div class="sc-title">${s.id}단계 · ${s.name}</div>
+              <div class="sc-desc">${s.subtitle}</div>
+            </div>
+            <div class="sc-right">
+              <div class="sc-stars">${starsStr}</div>
+              ${badge}
+            </div>
+          `;
+          card.addEventListener("click", () => {
+            sound.unlock();
+            this.loadStage(idx);
+          });
+          list.appendChild(card);
+        });
+
+        this.els.stageModal.classList.add("open");
+      }
+
+      openResultModal(won, stars, coins) {
+        const cfg = STAGES[this.currentStageIdx];
+        const pct = getRestorationPercent(this.save);
+
+        this.els.resultTitle.textContent = won
+          ? (cfg.id === STAGES.length ? "👑 왕국 완전 복원!" : "🎉 스테이지 클리어!")
+          : "😢 이동 횟수 소진";
+        this.els.resultSubtitle.textContent = won
+          ? `${cfg.name}을(를) 성공적으로 정복했습니다!`
+          : "아쉽지만 조금만 더 힘내면 클리어할 수 있어요!";
+
+        this.els.resScore.textContent = this.score.toLocaleString();
+        this.els.resCoins.textContent = won ? `+${coins} 🪙` : "+0 🪙";
+        this.els.resRestorePct.textContent = pct + "%";
+        this.els.resRestoreBar.style.width = pct + "%";
+
+        for (let i = 1; i <= 3; i++) {
+          const el = document.getElementById(`resStar${i}`);
+          el.classList.remove("earned");
+          if (won && i <= stars) {
+            setTimeout(() => el.classList.add("earned"), i * 180);
+          }
+        }
+
+        const btnRow = this.els.resultBtnRow;
+        btnRow.innerHTML = "";
+
+        if (won && this.currentStageIdx < STAGES.length - 1) {
+          const nextBtn = document.createElement("button");
+          nextBtn.className = "royal-btn";
+          nextBtn.textContent = "다음 스테이지 ▶";
+          nextBtn.addEventListener("click", () => this.loadStage(this.currentStageIdx + 1));
+          btnRow.appendChild(nextBtn);
+        }
+
+        const retryBtn = document.createElement("button");
+        retryBtn.className = won ? "royal-btn secondary" : "royal-btn";
+        retryBtn.textContent = "다시 도전";
+        retryBtn.addEventListener("click", () => this.loadStage(this.currentStageIdx));
+        btnRow.appendChild(retryBtn);
+
+        const stagesBtn = document.createElement("button");
+        stagesBtn.className = "royal-btn secondary";
+        stagesBtn.textContent = "스테이지";
+        stagesBtn.addEventListener("click", () => {
+          this.els.resultModal.classList.remove("open");
+          this.openStageModal();
+        });
+        btnRow.appendChild(stagesBtn);
+
+        this.els.resultModal.classList.add("open");
+      }
+
+      /* ------------------------------------------------------------
+         시각 이펙트 생성기 (파티클, 로켓 빔, 충격파, 번개, 플라이어, 텍스트)
+         ------------------------------------------------------------ */
+      triggerShake(mag, dur) {
+        this.shakeMag = Math.max(this.shakeMag, mag);
+        this.shakeTime = Math.max(this.shakeTime, dur);
+      }
+
+      spawnGemParticles(c, r, color, count = 8) {
+        const cx = (c + 0.5) * this.cellSize;
+        const cy = (r + 0.5) * this.cellSize;
+        for (let i = 0; i < count; i++) {
+          const ang = Math.random() * Math.PI * 2;
+          const spd = 60 + Math.random() * 190;
+          this.particles.push({
+            x: cx, y: cy,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd - 35,
+            size: 2.5 + Math.random() * 4.5,
+            color,
+            life: 0,
+            maxLife: 0.35 + Math.random() * 0.28
+          });
+        }
+      }
+
+      spawnBeam(r, c, dir, color) {
+        this.beams.push({
+          dir,
+          pos: dir === "h" ? (r + 0.5) * this.cellSize : (c + 0.5) * this.cellSize,
+          color,
+          t: 0,
+          dur: 0.3
+        });
+      }
+
+      spawnShockwave(c, r, color, maxRadius) {
+        this.shockwaves.push({
+          x: (c + 0.5) * this.cellSize,
+          y: (r + 0.5) * this.cellSize,
+          color,
+          maxR: maxRadius,
+          t: 0,
+          dur: 0.34
+        });
+      }
+
+      spawnLightning(x1, y1, x2, y2, color) {
+        // 지그재그 번개 세그먼트 생성
+        const pts = [{ x: x1, y: y1 }];
+        const segs = 5;
+        for (let i = 1; i < segs; i++) {
+          const p = i / segs;
+          pts.push({
+            x: x1 + (x2 - x1) * p + (Math.random() - 0.5) * 18,
+            y: y1 + (y2 - y1) * p + (Math.random() - 0.5) * 18
+          });
+        }
+        pts.push({ x: x2, y: y2 });
+        this.lightnings.push({ pts, color, t: 0, dur: 0.28 });
+      }
+
+      spawnGoalFlyer(c, r, gemColor) {
+        const sx = (c + 0.5) * this.cellSize;
+        const sy = (r + 0.5) * this.cellSize;
+        this.flyers.push({
+          kind: "goal",
+          gemColor,
+          sx, sy,
+          cx: sx + (this.boardPx / 2 - sx) * 0.4,
+          cy: sy - 50,
+          ex: this.boardPx * 0.6,
+          ey: -18,
+          t: 0,
+          dur: 0.42
+        });
+      }
+
+      showFloatingText(x, y, text, color = "#fde047", fontSize = 18) {
+        this.floatingTexts.push({
+          x, y, text, color, fontSize, t: 0, dur: 0.85
+        });
+      }
+
+      sleep(ms) {
+        return new Promise((resolve) => setTimeout(resolve, ms));
+      }
+
+      /* ------------------------------------------------------------
+         60FPS 메인 렌더링 & 이펙트 업데이트 루프
+         ------------------------------------------------------------ */
+      loop(now) {
+        const dt = Math.min(0.05, (now - this.lastFrameTime) / 1000);
+        this.lastFrameTime = now;
+        const timeSec = now / 1000;
+
+        // 4초간 조작이 없으면 반짝이는 힌트 표시
+        if (this.state === "IDLE" && !this.hintCells && !this.activeBooster && now - this.lastActivityTime > 4000) {
+          const moves = this.findAllValidMoves();
+          if (moves.length > 0) {
+            this.hintCells = moves[0].cells;
+          }
+        }
+
+        this.updateEffects(dt);
+        this.render(timeSec);
+
+        requestAnimationFrame((t) => this.loop(t));
+      }
+
+      updateEffects(dt) {
+        if (this.shakeTime > 0) {
+          this.shakeTime = Math.max(0, this.shakeTime - dt);
+        }
+        if (this.boss && this.boss.hitFlash > 0) {
+          this.boss.hitFlash = Math.max(0, this.boss.hitFlash - dt * 3.5);
+        }
+        for (let r = 0; r < GRID_SIZE; r++) {
+          for (let c = 0; c < GRID_SIZE; c++) {
+            const t = this.grid[r][c];
+            if (t && t.hitFlash > 0) t.hitFlash = Math.max(0, t.hitFlash - dt * 4);
+          }
+        }
+
+        // 파티클 업데이트
+        for (let i = this.particles.length - 1; i >= 0; i--) {
+          const p = this.particles[i];
+          p.life += dt;
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.vy += 420 * dt;
+          if (p.life >= p.maxLife) this.particles.splice(i, 1);
+        }
+
+        const tickList = (arr) => {
+          for (let i = arr.length - 1; i >= 0; i--) {
+            arr[i].t += dt;
+            if (arr[i].t >= arr[i].dur) arr.splice(i, 1);
+          }
+        };
+        tickList(this.beams);
+        tickList(this.shockwaves);
+        tickList(this.lightnings);
+        tickList(this.flyers);
+        tickList(this.floatingTexts);
+        tickList(this.hammers);
+      }
+
+      render(timeSec) {
+        const ctx = this.ctx;
+        const size = this.cellSize;
+
+        ctx.save();
+        ctx.scale(this.dpr, this.dpr);
+        ctx.clearRect(0, 0, this.boardPx, this.boardPx);
+
+        // 화면 흔들림 적용
+        if (this.shakeTime > 0) {
+          const power = this.shakeMag * (this.shakeTime / 0.35);
+          ctx.translate((Math.random() - 0.5) * power * 2, (Math.random() - 0.5) * power * 2);
+        }
+
+        // 1. 체커보드 로얄 타일 배경 & 얼음 바닥 그리기
+        for (let r = 0; r < GRID_SIZE; r++) {
+          for (let c = 0; c < GRID_SIZE; c++) {
+            const x = c * size;
+            const y = r * size;
+            const isLight = (r + c) % 2 === 0;
+            ctx.fillStyle = isLight ? "#172b66" : "#112150";
+            ctx.fillRect(x, y, size, size);
+
+            // 미세한 안쪽 타일 테두리
+            ctx.strokeStyle = "rgba(255, 240, 180, 0.06)";
+            ctx.lineWidth = 1;
+            ctx.strokeRect(x + 0.5, y + 0.5, size - 1, size - 1);
+
+            // 얼음 타일(바닥)
+            if (this.ice[r][c] > 0) {
+              drawIceTile(ctx, this.ice[r][c], x, y, size);
+            }
+          }
+        }
+
+        // 2. 선택된 칸 & 힌트 칸 하이라이트
+        if (this.selectedCell) {
+          const { r, c } = this.selectedCell;
+          roundRectPath(ctx, c * size + 2, r * size + 2, size - 4, size - 4, size * 0.18);
+          ctx.fillStyle = "rgba(253, 224, 71, 0.22)";
+          ctx.fill();
+          ctx.strokeStyle = "#fde047";
+          ctx.lineWidth = 2.5;
+          ctx.stroke();
+        }
+
+        if (this.hintCells) {
+          const glow = 0.45 + Math.sin(timeSec * 7) * 0.35;
+          for (const hc of this.hintCells) {
+            roundRectPath(ctx, hc.c * size + 2, hc.r * size + 2, size - 4, size - 4, size * 0.18);
+            ctx.fillStyle = `rgba(254, 240, 138, ${glow * 0.32})`;
+            ctx.fill();
+            ctx.strokeStyle = `rgba(255, 245, 160, ${glow})`;
+            ctx.lineWidth = 2.8;
+            ctx.stroke();
+          }
+        }
+
+        // 3. 보석, 특수 블록, 나무/석재 상자 그리기
+        for (let r = 0; r < GRID_SIZE; r++) {
+          for (let c = 0; c < GRID_SIZE; c++) {
+            const t = this.grid[r][c];
+            if (!t || t.kind === "boss") continue;
+
+            const cx = (t.x + 0.5) * size;
+            const cy = (t.y + 0.5) * size;
+
+            // 힌트 대상 살짝 흔들림
+            let hintScale = 1;
+            if (this.hintCells && this.hintCells.some((h) => h.r === r && h.c === c)) {
+              hintScale = 1 + Math.sin(timeSec * 8) * 0.08;
+            }
+
+            ctx.save();
+            ctx.globalAlpha = t.alpha !== undefined ? t.alpha : 1;
+            ctx.translate(cx, cy);
+            const sc = (t.scale || 1) * hintScale;
+            ctx.scale(sc, sc);
+            ctx.translate(-cx, -cy);
+
+            if (t.kind === "gem") {
+              if (t.special) {
+                drawSpecialTile(ctx, t.special, cx, cy, size, timeSec);
+              } else {
+                drawGemSymbol(ctx, t.color, cx, cy, size, timeSec);
+              }
+            } else if (t.kind === "crate" || t.kind === "stone") {
+              drawObstacleTile(ctx, t.kind, t.hp, cx, cy, size);
+              if (t.hitFlash > 0) {
+                roundRectPath(ctx, cx - size * 0.45, cy - size * 0.45, size * 0.9, size * 0.9, size * 0.14);
+                ctx.fillStyle = `rgba(255,255,255,${t.hitFlash * 0.5})`;
+                ctx.fill();
+              }
+            }
+            ctx.restore();
+          }
+        }
+
+        // 4. 다크 킹덤 보스 구조물 그리기
+        if (this.boss && this.boss.hp > 0) {
+          drawBossStructure(ctx, this.boss, size, timeSec);
+        }
+
+        // 5. 로켓 / 대포 빔 이펙트
+        for (const b of this.beams) {
+          const p = b.t / b.dur;
+          const alpha = 1 - p;
+          const thick = size * (0.65 - p * 0.35);
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          ctx.fillStyle = b.color;
+          ctx.shadowColor = b.color;
+          ctx.shadowBlur = 16;
+          if (b.dir === "h") {
+            ctx.fillRect(0, b.pos - thick / 2, this.boardPx, thick);
+            ctx.fillStyle = "#ffffff";
+            ctx.fillRect(0, b.pos - thick * 0.22, this.boardPx, thick * 0.44);
+          } else {
+            ctx.fillRect(b.pos - thick / 2, 0, thick, this.boardPx);
+            ctx.fillStyle = "#ffffff";
+            ctx.fillRect(b.pos - thick * 0.22, 0, thick * 0.44, this.boardPx);
+          }
+          ctx.restore();
+        }
+
+        // 6. 충격파 링
+        for (const s of this.shockwaves) {
+          const p = s.t / s.dur;
+          ctx.save();
+          ctx.globalAlpha = (1 - p) * 0.85;
+          ctx.strokeStyle = s.color;
+          ctx.lineWidth = Math.max(1, 6 * (1 - p));
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, s.maxR * p, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // 7. 라이트 볼 번개 이펙트
+        for (const l of this.lightnings) {
+          const alpha = 1 - l.t / l.dur;
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          ctx.strokeStyle = l.color;
+          ctx.lineWidth = 4;
+          ctx.shadowColor = l.color;
+          ctx.shadowBlur = 12;
+          ctx.beginPath();
+          l.pts.forEach((pt, idx) => {
+            if (idx === 0) ctx.moveTo(pt.x, pt.y);
+            else ctx.lineTo(pt.x, pt.y);
+          });
+          ctx.stroke();
+          ctx.strokeStyle = "#ffffff";
+          ctx.lineWidth = 1.6;
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // 8. 비행체 (프로펠러 추적 비행 & 목표 보석 수집 비행)
+        for (const f of this.flyers) {
+          const p = Math.min(1, f.t / f.dur);
+          const u = 1 - p;
+          const x = u * u * f.sx + 2 * u * p * f.cx + p * p * f.ex;
+          const y = u * u * f.sy + 2 * u * p * f.cy + p * p * f.ey;
+          if (f.kind === "propeller") {
+            drawSpecialTile(ctx, "propeller", x, y, size * 1.15, timeSec * 3);
+            if (f.payload) {
+              drawSpecialTile(ctx, f.payload, x, y + size * 0.22, size * 0.65, timeSec);
+            }
+          } else if (f.kind === "goal") {
+            drawGemSymbol(ctx, f.gemColor, x, y, size * (0.95 - p * 0.35), timeSec);
+          }
+        }
+
+        // 9. 왕의 망치 타격 애니메이션
+        for (const h of this.hammers) {
+          const p = h.t / h.dur;
+          const angle = p < 0.5 ? -0.9 + (p / 0.5) * 1.15 : 0.25 - ((p - 0.5) / 0.5) * 0.3;
+          ctx.save();
+          ctx.translate(h.x + size * 0.35, h.y + size * 0.15);
+          ctx.rotate(angle);
+          ctx.font = `${Math.round(size * 1.1)}px sans-serif`;
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText("🔨", -size * 0.3, -size * 0.25);
+          ctx.restore();
+        }
+
+        // 10. 파티클 폭발
+        for (const p of this.particles) {
+          const alpha = 1 - p.life / p.maxLife;
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size * (0.4 + alpha * 0.6), 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // 11. 콤보 / 데미지 플로팅 텍스트
+        for (const ft of this.floatingTexts) {
+          const p = ft.t / ft.dur;
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, 1 - p * 1.1);
+          ctx.font = `900 ${ft.fontSize}px -apple-system, sans-serif`;
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.lineWidth = 4;
+          ctx.strokeStyle = "rgba(10, 18, 46, 0.9)";
+          ctx.strokeText(ft.text, ft.x, ft.y - p * 38);
+          ctx.fillStyle = ft.color;
+          ctx.fillText(ft.text, ft.x, ft.y - p * 38);
+          ctx.restore();
+        }
+
+        ctx.restore();
+      }
+    }
+
+    // 페이지 로드 완료 시 게임 시작
+    window.addEventListener("load", () => {
+      try {
+        window.__royalKingdomGame = new RoyalKingdomGame();
+      } catch (err) {
+        console.error("게임 초기화 오류:", err);
+      }
+    });
+  })();
+  </script>
+</body>
+</html>
